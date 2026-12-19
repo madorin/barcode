@@ -12,7 +12,7 @@ jobs:
       matrix:
         php: ['8.4', '8.5']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build --build-arg PHP=${{ matrix.php }} -t test -f docker/test.Dockerfile docker
       - run: docker run --rm -v "$PWD:/app" -w /app test composer install --no-interaction --no-progress
       - run: docker run --rm -v "$PWD:/app" -w /app test composer test

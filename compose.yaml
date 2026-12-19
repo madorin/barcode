@@ -1,0 +1,15 @@
+name: madorin-barcode
+
+#   docker compose run --rm test composer install
+#   docker compose run --rm test composer test
+#   docker compose run --rm test vendor/bin/phpunit --testsuite live
+
+services:
+
+  test:
+    build:
+      context: docker
+      dockerfile: test.Dockerfile
+    working_dir: /app
+    volumes:
+      - .:/app

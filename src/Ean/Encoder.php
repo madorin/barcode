@@ -6,7 +6,7 @@ namespace Madorin\Barcode\Ean;
 
 use Madorin\Barcode\Symbology;
 
-/** EAN-13 and EAN-8 as a Symbology: the options of Code::encode() kept in an object. */
+/** EAN-13, UPC-A and EAN-8 as a Symbology: the options of Code::encode() kept in an object. */
 final readonly class Encoder implements Symbology
 {
 

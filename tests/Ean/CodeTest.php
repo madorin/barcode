@@ -15,7 +15,7 @@ final class CodeTest extends TestCase
     /** @return iterable<string, array{string, string}> symbols written by zint: the digits without the last, the bars */
     static public function fixtures(): iterable
     {
-        foreach (['ean-13', 'ean-8'] as $name) {
+        foreach (['ean-13', 'upc-a', 'ean-8'] as $name) {
             foreach (file(__DIR__ . "/../fixtures/$name.txt", FILE_IGNORE_NEW_LINES) as $line) {
                 [$digits, $bars] = explode(' ', $line);
                 yield "$name, $digits" => [$digits, $bars];
@@ -48,6 +48,28 @@ final class CodeTest extends TestCase
         );
     }
 
+    public function testTheLayoutOfAUpcA(): void
+    {
+        $code = Code::encode('036000291452');
+        $bars = $code->rows[0];
+        $guards = substr($bars, 0, 10) . str_repeat('0', 35) . '01010' . str_repeat('0', 35) . substr($bars, -10);
+
+        $this->assertSame([95, 79, 9, 70], [$code->width, $code->height, $code->quietZone, $code->barHeight]);
+        $this->assertSame(
+            [...array_fill(0, 70, $bars), ...array_fill(0, 5, $guards), ...array_fill(0, 4, str_repeat('0', 95))],
+            $code->rows,
+        );
+        $this->assertEquals(
+            [new Label('0', -9, 74, 4, 5), new Label('36000', 10, 71, 35, 8), new Label('29145', 50, 71, 35, 8), new Label('2', 100, 74, 4, 5)],
+            $code->labels,
+        );
+    }
+
+    public function testAnEan13ThatBeginsWith0IsNotTurnedIntoAUpcA(): void
+    {
+        $this->assertSame('0036000291452', Code::encode('0036000291452')->digits);
+    }
+
     public function testTheLayoutOfAnEan8(): void
     {
         $code = Code::encode('96385074', barHeight: 20);
@@ -75,6 +97,7 @@ final class CodeTest extends TestCase
     {
         $this->assertSame('4006381333931', Code::encode('4006381333931')->digits);
         $this->assertEquals(Code::encode('4006381333931'), Code::encode('400638133393', addCheckDigit: true));
+        $this->assertEquals(Code::encode('036000291452'), Code::encode('03600029145', addCheckDigit: true));
         $this->assertEquals(Code::encode('96385074'), Code::encode('9638507', addCheckDigit: true));
     }
 
@@ -92,11 +115,13 @@ final class CodeTest extends TestCase
     {
         $add = ['addCheckDigit' => true];
         yield 'no data'                    => ['', 'got no data'];
-        yield 'a UPC-A'                    => ['036000291452', 'got 12: ask for addCheckDigit if the last one is missing, or put a 0 in front of a UPC-A'];
+        yield '11 digits'                  => ['36000291452', 'got 11: ask for addCheckDigit if the last one is missing, or put back a leading 0 that was lost'];
         yield '7 digits'                   => ['9638507', 'got 7: ask for addCheckDigit'];
-        yield '14 digits'                  => ['04006381333931', 'an EAN has 13 or 8 digits, got 14'];
-        yield 'a complete number, to add'  => ['4006381333931', 'takes the 12 digits of an EAN-13 or the 7 of an EAN-8, got 13', $add];
+        yield '14 digits'                  => ['04006381333931', 'an EAN has 13 or 8 digits and a UPC-A 12, got 14'];
+        yield 'a complete number, to add'  => ['4006381333931', 'takes the 12 digits of an EAN-13, the 11 of a UPC-A or the 7 of an EAN-8, got 13', $add];
+        yield '10 digits, to add'          => ['0360002914', 'or the 7 of an EAN-8, got 10', $add];
         yield 'a wrong check digit'        => ['4006381333932', 'wrong check digit in 4006381333932: 2, expected 1'];
+        yield 'an EAN-13 without its own'  => ['400638133393', '3, expected 0; another digit may be the wrong one; if it is an EAN-13 without its check digit, ask for addCheckDigit'];
         yield 'two digits swapped, EAN-8'  => ['69385074', 'wrong check digit'];
         yield 'a letter'                   => ['400638133393X', 'only digits'];
         yield 'hyphens'                    => ['978-0-306-40615-7', 'only digits'];

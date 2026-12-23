@@ -19,7 +19,7 @@
 
 - Everything is in English: code, comments, commit messages, README.
 - No dependency and no required extension; `ext-zlib` is only suggested.
-- One namespace a symbology (`Qr\`, `Ean\`, `DataMatrix\`, `Pdf417\`, `Aztec\`); `Render\` draws any `Symbol`. The public API is `Barcode`, `Symbol`, `Label`, `Symbology`, `Qr\Level`, `Qr\Mode`, `Qr\Segment`, `Qr\Code`, `Qr\Encoder`, `Ean\Code`, `Ean\Encoder`,
+- One namespace a symbology (`Qr\`, `Ean\`, `DataMatrix\`, `Pdf417\`, `Aztec\`), UPC-A in `Ean\`; `Render\` draws any `Symbol`. The public API is `Barcode`, `Symbol`, `Label`, `Symbology`, `Qr\Level`, `Qr\Mode`, `Qr\Segment`, `Qr\Code`, `Qr\Encoder`, `Ean\Code`, `Ean\Encoder`,
   `DataMatrix\Code`, `DataMatrix\Encoder`, `DataMatrix\Shape`, `Pdf417\Code`, `Pdf417\Encoder`, `Aztec\Code`, `Aztec\Encoder` and `Render\*` but `Render\Digits`; everything else is `@internal`.
 - Symbologies are listed by popularity everywhere: QR code, EAN, Data Matrix, PDF417, Aztec Code.
 - `@internal` members of public types (`Segment::$bits`, `Mode::indicator()`, `Level::formatBits()`, …) may change in any release.

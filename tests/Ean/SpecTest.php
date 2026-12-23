@@ -17,6 +17,7 @@ final class SpecTest extends TestCase
         yield 'EAN-13'             => ['400638133393', '1'];
         yield 'EAN-13, an ISBN'    => ['978030640615', '7'];
         yield 'EAN-13, a sum of 0' => ['000000000000', '0'];
+        yield 'UPC-A'              => ['03600029145', '2'];
         yield 'EAN-8'              => ['9638507', '4'];
         yield 'EAN-8, check 0'     => ['1234567', '0'];
     }

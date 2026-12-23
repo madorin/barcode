@@ -11,7 +11,7 @@ namespace Madorin\Barcode;
 final readonly class Label
 {
 
-    /** The characters share the width equally. */
+    /** The characters share the width equally and stand on the bottom of the label. */
     public function __construct(
         public string $text,
         public int $x,

@@ -62,6 +62,20 @@ final class DigitsTest extends TestCase
         }
     }
 
+    public function testASmallDigitStandsOnTheSameLineAsAFullOne(): void
+    {
+        foreach ([2, 3, 4, 10] as $scale) {
+            // Not the 9, whose shape ends a little higher.
+            for ($digit = 0; $digit < 9; $digit++) {
+                $this->assertSame(
+                    $this->bottom(new Label("$digit", 0, 0, 7, 8), $scale),
+                    $this->bottom(new Label("$digit", 0, 3, 4, 5), $scale),
+                    "$digit at $scale",
+                );
+            }
+        }
+    }
+
     /** @return iterable<string, array{Label, string}> */
     static public function refusals(): iterable
     {
@@ -80,6 +94,12 @@ final class DigitsTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($message);
         Digits::check(new Strip($rows, [$label]), 0);
+    }
+
+    /** The lowest row with a dark pixel. */
+    private function bottom(Label $label, int $scale): int
+    {
+        return max(array_map(fn (string $at) => (int) explode(',', $at)[1], array_keys($this->drawn($label, $scale))));
     }
 
     /** @return array<string, true> by "x,y", in pixels */

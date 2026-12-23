@@ -111,7 +111,7 @@ final class Digits
             $share = $label->width / strlen($label->text);
             $unit = min($share / self::WIDTH, $label->height / self::HEIGHT);
             $left = $label->x + ($share - self::WIDTH * $unit) / 2;
-            $top = $label->y + ($label->height - self::HEIGHT * $unit) / 2;
+            $top = $label->y + $label->height - self::HEIGHT * $unit;
             foreach (str_split($label->text) as $i => $digit) {
                 yield [(int) $digit, $left + $i * $share, $top, $unit];
             }
@@ -127,7 +127,8 @@ final class Digits
     static private function runs(int $digit, float $unit): array
     {
         $runs = [];
-        $radius = self::PEN * $unit / 2;
+        // Thinner than a pixel, it would miss most centres.
+        $radius = max(1, self::PEN * $unit) / 2;
         foreach (self::STROKES[$digit] as $stroke) {
             $points = array_chunk(array_map(fn (int $at) => $at * $unit, $stroke), 2);
             for ($i = 1, $count = count($points); $i < $count; $i++) {

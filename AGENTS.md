@@ -19,9 +19,9 @@
 
 - Everything is in English: code, comments, commit messages, README.
 - No dependency and no required extension; `ext-zlib` is only suggested.
-- One namespace a symbology (`Qr\`, `Ean\`, `Code128\`, `DataMatrix\`, `Pdf417\`, `Aztec\`), UPC-A in `Ean\`; `Render\` draws any `Symbol`. The public API is `Barcode`, `Symbol`, `Label`, `Symbology`, `Qr\Level`, `Qr\Mode`, `Qr\Segment`, `Qr\Code`, `Qr\Encoder`, `Ean\Code`, `Ean\Encoder`,
-  `Code128\Code`, `Code128\Encoder`, `DataMatrix\Code`, `DataMatrix\Encoder`, `DataMatrix\Shape`, `Pdf417\Code`, `Pdf417\Encoder`, `Aztec\Code`, `Aztec\Encoder` and `Render\*` but `Render\Glyphs`; everything else is `@internal`.
-- Symbologies are listed by popularity everywhere: QR code, EAN, Code 128, Data Matrix, PDF417, Aztec Code.
+- One namespace a symbology (`Qr\`, `Ean\`, `Code128\`, `DataMatrix\`, `Itf\`, `Pdf417\`, `Aztec\`), UPC-A in `Ean\`; `Render\` draws any `Symbol`. The public API is `Barcode`, `Symbol`, `Label`, `Symbology`, `Qr\Level`, `Qr\Mode`, `Qr\Segment`, `Qr\Code`, `Qr\Encoder`, `Ean\Code`, `Ean\Encoder`,
+  `Code128\Code`, `Code128\Encoder`, `DataMatrix\Code`, `DataMatrix\Encoder`, `DataMatrix\Shape`, `Itf\Code`, `Itf\Encoder`, `Pdf417\Code`, `Pdf417\Encoder`, `Aztec\Code`, `Aztec\Encoder` and `Render\*` but `Render\Glyphs`; everything else is `@internal`.
+- Symbologies are listed by popularity everywhere: QR code, EAN, Code 128, Data Matrix, ITF-14, PDF417, Aztec Code.
 - `@internal` members of public types (`Segment::$bits`, `Mode::indicator()`, `Level::formatBits()`, …) may change in any release.
 - A new symbology or renderer gets its name in `Barcode`. Nothing shared between symbologies beyond `Symbol`, `Label`, `Symbology`, `ReedSolomon` (GF(256), for `Qr\` and `DataMatrix\`) and `CheckDigit` (of GS1) before a second one needs it: the guard bars are in `Ean\`.
 - Text that goes with a symbol is a `Label` in `Symbol::$labels`, never dark modules in `rows`; `Render\Glyphs` has its shapes, all of visible ASCII.

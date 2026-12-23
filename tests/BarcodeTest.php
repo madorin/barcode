@@ -36,7 +36,7 @@ final class BarcodeTest extends TestCase
     /** @return iterable<string, array{callable(): mixed, string}> */
     static public function refusals(): iterable
     {
-        yield 'unknown symbology' => [fn () => Barcode::symbology('ean99'), "unknown symbology 'ean99', known: qr, ean, datamatrix, pdf417, aztec"];
+        yield 'unknown symbology' => [fn () => Barcode::symbology('ean99'), "unknown symbology 'ean99', known: qr, ean, code128, datamatrix, pdf417, aztec"];
         yield 'unknown renderer'  => [fn () => Barcode::renderer('gif'), "unknown renderer 'gif', known: svg, png"];
         yield 'unknown option'    => [fn () => Barcode::symbology('qr', colour: 'red'), "qr: unknown option 'colour', known: level, eci,"];
         yield 'positional option' => [fn () => Barcode::render('qr', 'a', 'svg', [], ['size' => 300, 5]), 'svg: options are given by name, got one at position 0'];

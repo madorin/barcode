@@ -7,6 +7,7 @@ a typical URL becomes an SVG in under a millisecond.
 |---|---|---|---|---|
 | [QR code](#qr-code) | `qr` | square | 7089 digits, 4296 capitals, 2953 bytes | 4 levels |
 | [EAN-13, UPC-A and EAN-8](#ean-13-upc-a-and-ean-8) | `ean` | bars, the digits under them | 13, 12 or 8 digits | none, only a check digit |
+| [Code 128](#code-128) | `code128` | bars, the text under them | 80 characters of ASCII | none, only a check character |
 | [Data Matrix](#data-matrix), GS1 included | `datamatrix` | square or rectangle | 3116 digits, 2335 capitals, 1555 bytes | fixed by the size |
 | [PDF417](#pdf417) | `pdf417` | wide, stacked rows | 2710 digits, 1850 capitals, 1108 bytes | 9 levels |
 | [Aztec Code](#aztec-code) | `aztec` | square, no quiet zone | 4729 digits, 3784 capitals, 2360 bytes | any percentage, 5 to 95 |
@@ -22,11 +23,12 @@ PHP 8.4 or later. `ext-zlib` is optional: with it, PNG files are smaller.
 ## Usage
 
 ```php
-use Madorin\Barcode\{Aztec, DataMatrix, Ean, Pdf417, Qr};
+use Madorin\Barcode\{Aztec, Code128, DataMatrix, Ean, Pdf417, Qr};
 use Madorin\Barcode\Render\{Png, Svg};
 
 $code = Qr\Code::encode('https://example.com/invoice/1');
 $code = Ean\Code::encode('4006381333931');
+$code = Code128\Code::encode('INV-0001');
 $code = DataMatrix\Code::encode('INV-0001');
 $code = Pdf417\Code::encode('https://example.com/invoice/1');
 $code = Aztec\Code::encode('https://example.com/invoice/1');
@@ -50,8 +52,8 @@ $renderer  = Barcode::renderer('svg', size: 300);        // a Render\Svg
 $image     = $renderer->render($symbology->encode($data));
 ```
 
-The symbologies are `qr`, `ean`, `datamatrix`, `pdf417` and `aztec`, the renderers `svg` and `png`, in any case. The options
-are those of each constructor, by name and with its types: `'size' => '300'` is refused, as a string. The QR `level` and
+The symbologies are `qr`, `ean`, `code128`, `datamatrix`, `pdf417` and `aztec`, the renderers `svg` and `png`, in any case.
+The options are those of each constructor, by name and with its types: `'size' => '300'` is refused, as a string. The QR `level` and
 the Data Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
 
 ## Three layers
@@ -62,6 +64,7 @@ the Data Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
  Symbology + text   ──────►     Symbol         ──────►        Renderer → string
  Qr\Encoder(level, …)           Qr\Code                       Svg(size, margin)
  Ean\Encoder(barHeight, …)      Ean\Code                      Png(size, margin)
+ Code128\Encoder(barHeight, …)  Code128\Code
  DataMatrix\Encoder(shape, …)   DataMatrix\Code
  Pdf417\Encoder(level, …)       Pdf417\Code
  Aztec\Encoder(level, …)        Aztec\Code
@@ -73,14 +76,14 @@ the Data Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
 2. **Symbol** is the result, an immutable grid of dark and light modules. `rows` is a list of strings, one a row, `'1'` a
    dark module; `width` and `height` are in modules; `dark($x, $y)` is false outside the symbol; `quietZone` is the
    margin the standard asks. `labels` is the text that goes with the modules, a list of `Label`, each a `text` with its
-   place in modules: the digits of an EAN, empty for the 2D codes.
+   place in modules: the digits of an EAN, the text of a Code 128; empty for the 2D codes.
 3. **Output** says *how it looks*: the format, the size in pixels, the quiet zone. A renderer takes any `Symbol` and
    returns a string of bytes; `mediaType()` names its format.
 
 ## Symbologies
 
-The options below are those of `Code::encode()` and of the `Encoder`. An EAN takes only digits. For the four 2D codes data is
-any bytes, written as they are: UTF-8 is not checked. These four also take:
+The options below are those of `Code::encode()` and of the `Encoder`. An EAN takes only digits, a Code 128 only ASCII. For the
+four 2D codes data is any bytes, written as they are: UTF-8 is not checked. These four also take:
 
 | Option | |
 |---|---|
@@ -151,6 +154,41 @@ so a lower `barHeight` is for other uses. With the default margin, print at thes
 
 On a screen take at least 2 pixels a module: at one, zbarimg does not read them all, and the small digits of a UPC-A are hard to
 make out.
+
+### Code 128
+
+```php
+use Madorin\Barcode\Code128\Code;
+
+$code = Code::encode('INV-0001');
+$code = Code::encode('INV-0001', barHeight: 40, text: false);
+$code->text;                                                       // 'INV-0001'
+```
+
+| Option | |
+|---|---|
+| `barHeight` | 10–200 modules, without the text; `null`, the default, is 50 |
+| `text` | `true` by default; `false` leaves the text out |
+
+- **Data:** ASCII, control characters included, at most 80 characters; that limit is ours, for print, as the standard has none.
+  Bytes above 127 are refused: ZBar would read them wrong with no error, so take a 2D code for them.
+- **Code sets:** it switches between the three by itself, for the shortest symbol: 11 modules a character, 5.5 a digit in a run
+  of them, and 35 more.
+- **Text:** a control character is shown as a space. A long number is written smaller, to stay under its bars.
+
+With the default margin `size` is (`$code->width` + 20) × the pixels of a module. The modules usual on labels, printed without
+scaling:
+
+| Printer | Pixels a module | Module | `size` of `INV-0001`, 112 modules |
+|---|---|---|---|
+| 203 dpi | 2 | 0.250 mm | 264 |
+| 300 dpi | 3 | 0.254 mm | 396 |
+| 600 dpi | 6 | 0.254 mm | 792 |
+| any, from SVG | | 0.25 mm | 33 mm wide |
+
+On a screen take at least 2 pixels a module: at one, zbarimg does not read them all, and now and then reads one wrong. An SVG needs
+a `size` that is a multiple of the width with the quiet zone, or at least 2.5 pixels a module: at 2.26, where a bar of one module is
+drawn as 2 or as 3 pixels, ZXingReader misses some.
 
 ### Data Matrix
 
@@ -247,7 +285,7 @@ $code = Code::encode('https://example.com/invoice/1', level: 33, compact: false,
 | | `Svg` | `Png` |
 |---|---|---|
 | `size` | the width in pixels, quiet zone included; `null` (default) leaves width and height out, so the image takes its container's | the same, 1–10 000; required. An image higher than wide may have at most 100 million pixels |
-| `margin` | the quiet zone in modules on each side, 0–100; `null` (default) is the one the symbology asks: 4 for QR, 11 for EAN-13, 9 for UPC-A, 7 for EAN-8, 1 for Data Matrix, 2 for PDF417, 0 for Aztec. One that would cut the digits of an EAN is refused | the same |
+| `margin` | the quiet zone in modules on each side, 0–100; `null` (default) is the one the symbology asks: 4 for QR, 11 for EAN-13, 9 for UPC-A, 7 for EAN-8, 10 for Code 128, 1 for Data Matrix, 2 for PDF417, 0 for Aztec. One that would cut the digits of an EAN is refused | the same |
 | `compress` | | `false` writes stored deflate blocks even with zlib loaded |
 
 The height follows from the width. The colours are fixed, black modules on an opaque white background, drawn always:
@@ -264,8 +302,8 @@ The options are also public properties of the same names, so they travel as an a
 
 | Exception | When |
 |---|---|
-| `\LengthException` | the data does not fit the largest symbol the options allow |
-| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, an EAN that is not 13 or 8 digits, or 12 for a UPC-A, or has a wrong check digit, a `margin` that would cut its digits, no data for a Data Matrix, a PDF417 or an Aztec Code, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
+| `\LengthException` | the data does not fit the largest symbol the options allow, or is over the 80 characters of a Code 128 |
+| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, an EAN that is not 13 or 8 digits, or 12 for a UPC-A, or has a wrong check digit, a `margin` that would cut its digits, a byte above 127 for a Code 128, no data for it, a Data Matrix, a PDF417 or an Aztec Code, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
 
 Nothing else is thrown for data and configurations. Calling a constructor directly with an unknown option is an `\Error` and
 with a wrong type a `\TypeError`, as anywhere in PHP. The library writes nothing to disk, reads nothing and keeps no
@@ -287,6 +325,9 @@ A QR code of a URL is drawn as a PNG of 300 px in 0.25 ms, of 1000 px in 0.65 ms
 An EAN-13 is encoded in 0.003 ms, encoded and drawn as SVG in 0.06 ms, and drawn as a PNG of 351 px in 0.6 ms, of 1000 px in
 2 ms, most of it for the digits.
 
+A Code 128 of 11 characters is encoded in 0.015 ms, encoded and drawn as SVG in 0.05 ms, and drawn as a PNG of 616 px, 4 pixels
+a module, in 0.7 ms; one of 80 characters takes 0.1, 0.3 and 2.1 ms.
+
 The work is done on whole strings: a QR mask is one XOR of a row and its penalty regular expressions and `substr_count`, a
 step of Reed-Solomon over bytes is one XOR, a PNG row is packed with one `strtr`.
 
@@ -297,6 +338,7 @@ step of Reed-Solomon over bytes is one XOR, a PNG row is packed with one `strtr`
 - **QR code:** Kanji, mixed segments chosen automatically, Micro QR, Structured Append.
 - **EAN and UPC:** UPC-E, the add-ons of 2 and 5 digits, the `<` and `>` marks of the quiet
   zone; the GS1 prefix is not checked, nor that the number is assigned.
+- **Code 128:** characters above 127 (FNC4), joining symbols (FNC2), reader programming (FNC3), code sets chosen by hand.
 - **Data Matrix:** the long rectangles (DMRE), Structured Append, Macro 05 and 06, reader programming.
 - **PDF417:** Compact PDF417, Macro PDF417 (data over several symbols), MicroPDF417.
 - **Aztec Code:** GS1, Aztec Runes, Structured Append, reader initialisation.
@@ -318,7 +360,11 @@ docker compose run --rm test vendor/bin/phpunit --testsuite live        # read b
 - **EAN-13, UPC-A and EAN-8** are not written from the full text of their standard, ISO/IEC 15420:2025, which was not read. The digit
   patterns, the parities and the dimensions are those of the GS1 General Specifications, release 26.0, chapter 5.2. Checked by
   results: the same bars as zint, and read back by zxing-cpp and ZBar, on clean images; no printed symbol was tried. No code
-  comes from them, and the shapes of the digits are our own, not OCR-B, which GS1 recommends but does not require.
+  comes from them, and the shapes of the digits, as of all the text, are our own, not OCR-B, which GS1 recommends but does not require.
+- **Code 128** is not written from its standard, ISO/IEC 15417:2007, of which only the publisher's preview was read, without the
+  rules. The table of characters and most of the rules are those of the GS1 General Specifications, release 26.0, chapter 5.4; the
+  usual module and height of the bars are general knowledge. Checked by results: symbols as wide as those of zint, and read back
+  by zxing-cpp and ZBar, on clean images; no printed symbol was tried. No code comes from them.
 - **Data Matrix** is not written from the full text of its standard, ISO/IEC 16022:2024, of which only the public sample
   was read: it covers the ASCII and C40 encodation. The rest comes from general knowledge of the symbology and was checked
   by results: the same symbols as zint in all 30 sizes, and read back by ZXing-cpp, on clean images. No code comes from them.

@@ -9,6 +9,7 @@ a typical URL becomes an SVG in under a millisecond.
 | [EAN-13, UPC-A and EAN-8](#ean-13-upc-a-and-ean-8) | `ean` | bars, the digits under them | 13, 12 or 8 digits | none, only a check digit |
 | [Code 128](#code-128), GS1-128 included | `code128` | bars, the text under them | 80 characters of ASCII, 48 as a GS1-128 | none, only a check character |
 | [Data Matrix](#data-matrix), GS1 included | `datamatrix` | square or rectangle | 3116 digits, 2335 capitals, 1555 bytes | fixed by the size |
+| [Code 39](#code-39) | `code39` | bars, the text under them | 80 digits, capitals and seven signs | none; a check character if asked |
 | [ITF-14](#itf-14) | `itf14` | bars between two bearer bars, the digits under them | 14 digits | none, only a check digit |
 | [PDF417](#pdf417) | `pdf417` | wide, stacked rows | 2710 digits, 1850 capitals, 1108 bytes | 9 levels |
 | [Aztec Code](#aztec-code) | `aztec` | square, no quiet zone | 4729 digits, 3784 capitals, 2360 bytes | any percentage, 5 to 95 |
@@ -24,13 +25,14 @@ PHP 8.4 or later. `ext-zlib` is optional: with it, PNG files are smaller.
 ## Usage
 
 ```php
-use Madorin\Barcode\{Aztec, Code128, DataMatrix, Ean, Itf, Pdf417, Qr};
+use Madorin\Barcode\{Aztec, Code128, Code39, DataMatrix, Ean, Itf, Pdf417, Qr};
 use Madorin\Barcode\Render\{Png, Svg};
 
 $code = Qr\Code::encode('https://example.com/invoice/1');
 $code = Ean\Code::encode('4006381333931');
 $code = Code128\Code::encode('INV-0001');
 $code = DataMatrix\Code::encode('INV-0001');
+$code = Code39\Code::encode('INV-0001');
 $code = Itf\Code::encode('15400141288763');
 $code = Pdf417\Code::encode('https://example.com/invoice/1');
 $code = Aztec\Code::encode('https://example.com/invoice/1');
@@ -54,8 +56,8 @@ $renderer  = Barcode::renderer('svg', size: 300);        // a Render\Svg
 $image     = $renderer->render($symbology->encode($data));
 ```
 
-The symbologies are `qr`, `ean`, `code128`, `datamatrix`, `itf14`, `pdf417` and `aztec`, the renderers `svg` and `png`, in any
-case. The options are those of each constructor, by name and with its types: `'size' => '300'` is refused, as a string. The QR `level` and
+The symbologies are `qr`, `ean`, `code128`, `datamatrix`, `code39`, `itf14`, `pdf417` and `aztec`, the renderers `svg` and
+`png`, in any case. The options are those of each constructor, by name and with its types: `'size' => '300'` is refused, as a string. The QR `level` and
 the Data Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
 
 ## Three layers
@@ -68,6 +70,7 @@ the Data Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
  Ean\Encoder(barHeight, …)      Ean\Code                      Png(size, margin)
  Code128\Encoder(barHeight, …)  Code128\Code
  DataMatrix\Encoder(shape, …)   DataMatrix\Code
+ Code39\Encoder(barHeight, …)   Code39\Code
  Itf\Encoder(barHeight, …)      Itf\Code
  Pdf417\Encoder(level, …)       Pdf417\Code
  Aztec\Encoder(level, …)        Aztec\Code
@@ -79,14 +82,14 @@ the Data Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
 2. **Symbol** is the result, an immutable grid of dark and light modules. `rows` is a list of strings, one a row, `'1'` a
    dark module; `width` and `height` are in modules; `dark($x, $y)` is false outside the symbol; `quietZone` is the
    margin the standard asks. `labels` is the text that goes with the modules, a list of `Label`, each a `text` with its
-   place in modules: the digits of an EAN or an ITF-14, the text of a Code 128; empty for the 2D codes.
+   place in modules: the digits of an EAN or an ITF-14, the text of a Code 128 or a Code 39; empty for the 2D codes.
 3. **Output** says *how it looks*: the format, the size in pixels, the quiet zone. A renderer takes any `Symbol` and
    returns a string of bytes; `mediaType()` names its format.
 
 ## Symbologies
 
 The options below are those of `Code::encode()` and of the `Encoder`. An EAN and an ITF-14 take only digits, a Code 128 only
-ASCII. For the four 2D codes data is any bytes, written as they are: UTF-8 is not checked. These four also take:
+ASCII, a Code 39 only 43 characters. For the four 2D codes data is any bytes, written as they are: UTF-8 is not checked. These four also take:
 
 | Option | |
 |---|---|
@@ -253,6 +256,46 @@ $code = Code::encode("01095011015300031726063010AB-123\x1D21456", gs1: true);
 - **144 × 144:** the error correction is laid out as the 2024 edition of the standard clarifies; an old reader may know
   only the other layout, which many encoders write. Without a size asked, it matters over 1304 codewords of data.
 
+### Code 39
+
+```php
+use Madorin\Barcode\Code39\Code;
+
+$code = Code::encode('INV-0001');
+$code = Code::encode('12345/ABCDE', addCheckCharacter: true);
+$code->text;                                                       // '12345/ABCDET'
+```
+
+| Option | |
+|---|---|
+| `addCheckCharacter` | `true` adds the check character of modulo 43, to the bars and to the text; `false` by default |
+| `barHeight` | 10–200 modules, without the text; `null`, the default, is 50 |
+| `text` | `true` by default; `false` leaves the text out |
+
+- **Data:** `0-9 A-Z`, the space and `- . $ / + %`, at most 80 characters, a limit of ours, for print. Small letters are refused,
+  not turned into capitals. Where nothing asks for Code 39, Code 128 takes them, and less room.
+- **`$ / + %` in front of a letter are not safe:** in Full ASCII, an extension with the same bars, such a pair is another character,
+  and some readers apply it by themselves. ZXingReader returns `12!5` for `12/A5` and `a1` for `+A1`; zbarimg returns what was
+  written. They are not refused, as they are valid. Full ASCII itself is left out; who needs it writes the pairs.
+- **Check character:** a reader reports it as data unless it is set up to check it. Unlike the check digit of an EAN, one that is
+  in the data already is not verified: any last character is valid, so nothing tells that it is there. It may be a space, which
+  the text cannot show.
+- **Asterisks:** the start and the stop, often written as `*`, are added by themselves and not shown, as no reader returns them.
+- **A space in front** tells some readers to wait for another symbol and join the two.
+- **Bars:** a wide one is three modules.
+
+With the default margin `size` is (`$code->width` + 20) × the pixels of a module, and the width 16 modules a character and 31 more:
+
+| Printer | Pixels a module | Module | `size` of `INV-0001`, 159 modules |
+|---|---|---|---|
+| 203 dpi | 2 | 0.250 mm | 358 |
+| 300 dpi | 3 | 0.254 mm | 537 |
+| 600 dpi | 6 | 0.254 mm | 1074 |
+| any, from SVG | | 0.25 mm | 44.75 mm wide |
+
+MIL-STD-1189B, where it applies, asks for more: a quiet zone of at least 6.35 mm, so `margin: 25` at 0.254 mm; a text of at least
+2.39 mm, so a module of 0.3 mm or more; and at most 30 characters.
+
 ### ITF-14
 
 ```php
@@ -351,7 +394,7 @@ $code = Code::encode('https://example.com/invoice/1', level: 33, compact: false,
 | | `Svg` | `Png` |
 |---|---|---|
 | `size` | the width in pixels, quiet zone included; `null` (default) leaves width and height out, so the image takes its container's | the same, 1–10 000; required. An image higher than wide may have at most 100 million pixels |
-| `margin` | the quiet zone in modules on each side, 0–100; `null` (default) is the one the symbology asks: 4 for QR, 11 for EAN-13, 9 for UPC-A, 7 for EAN-8, 10 for Code 128, 1 for Data Matrix, 20 for ITF-14, 2 for PDF417, 0 for Aztec. One that would cut the digits of an EAN is refused | the same |
+| `margin` | the quiet zone in modules on each side, 0–100; `null` (default) is the one the symbology asks: 4 for QR, 11 for EAN-13, 9 for UPC-A, 7 for EAN-8, 10 for Code 128, 1 for Data Matrix, 10 for Code 39, 20 for ITF-14, 2 for PDF417, 0 for Aztec. One that would cut the digits of an EAN is refused | the same |
 | `compress` | | `false` writes stored deflate blocks even with zlib loaded |
 
 The height follows from the width. The colours are fixed, black modules on an opaque white background, drawn always:
@@ -368,8 +411,8 @@ The options are also public properties of the same names, so they travel as an a
 
 | Exception | When |
 |---|---|
-| `\LengthException` | the data does not fit the largest symbol the options allow, or is over the 80 characters of a Code 128, 48 with `gs1` |
-| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, an EAN that is not 13 or 8 digits, or 12 for a UPC-A, or has a wrong check digit, an ITF-14 that is not 14 or has a wrong one, a `margin` that would cut its digits, a byte above 127 for a Code 128, fields of a GS1-128 that cannot be told apart, no data for it, a Data Matrix, a PDF417 or an Aztec Code, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
+| `\LengthException` | the data does not fit the largest symbol the options allow, or is over the 80 characters of a Code 128, 48 with `gs1`, or of a Code 39 |
+| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, an EAN that is not 13 or 8 digits, or 12 for a UPC-A, or has a wrong check digit, an ITF-14 that is not 14 or has a wrong one, a `margin` that would cut its digits, a byte above 127 for a Code 128, fields of a GS1-128 that cannot be told apart, a character that Code 39 does not have, no data for either, a Data Matrix, a PDF417 or an Aztec Code, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
 
 Nothing else is thrown for data and configurations. Calling a constructor directly with an unknown option is an `\Error` and
 with a wrong type a `\TypeError`, as anywhere in PHP. The library writes nothing to disk, reads nothing and keeps no
@@ -393,7 +436,8 @@ An EAN-13 is encoded in 0.003 ms, encoded and drawn as SVG in 0.06 ms, and drawn
 
 A Code 128 of 11 characters is encoded in 0.015 ms, encoded and drawn as SVG in 0.05 ms, and drawn as a PNG of 616 px, 4 pixels
 a module, in 0.7 ms; one of 80 characters takes 0.1, 0.3 and 2.1 ms, a GS1-128
-of four fields 0.05, 0.2 and 1.9 ms. An ITF-14 is encoded in 0.008 ms, with SVG in 0.06 ms, and drawn as a PNG of 562 px in 1.0 ms.
+of four fields 0.05, 0.2 and 1.9 ms. A Code 39 of 8 characters is encoded
+in 0.004 ms, with SVG in 0.03 ms, and drawn as a PNG of 358 px in 0.3 ms. An ITF-14 is encoded in 0.008 ms, with SVG in 0.06 ms, and drawn as a PNG of 562 px in 1.0 ms.
 
 The work is done on whole strings: a QR mask is one XOR of a row and its penalty regular expressions and `substr_count`, a
 step of Reed-Solomon over bytes is one XOR, a PNG row is packed with one `strtr`.
@@ -408,6 +452,7 @@ step of Reed-Solomon over bytes is one XOR, a PNG row is packed with one `strtr`
 - **Code 128:** characters above 127 (FNC4), joining symbols (FNC2), reader programming (FNC3), code sets chosen by hand; the full
   check of GS1 data, GS1 Composite.
 - **Data Matrix:** the long rectangles (DMRE), Structured Append, Macro 05 and 06, reader programming.
+- **Code 39:** Full ASCII; another ratio of wide to narrow; other check characters, which the caller adds to the data.
 - **ITF-14:** general ITF, of another count of digits; the full frame of bearer bars; digits in groups.
 - **PDF417:** Compact PDF417, Macro PDF417 (data over several symbols), MicroPDF417.
 - **Aztec Code:** GS1, Aztec Runes, Structured Append, reader initialisation.
@@ -437,6 +482,10 @@ docker compose run --rm test vendor/bin/phpunit --testsuite live        # read b
 - **Data Matrix** is not written from the full text of its standard, ISO/IEC 16022:2024, of which only the public sample
   was read: it covers the ASCII and C40 encodation. The rest comes from general knowledge of the symbology and was checked
   by results: the same symbols as zint in all 30 sizes, and read back by ZXing-cpp, on clean images. No code comes from them.
+- **Code 39** is not written from its current standard, ISO/IEC 16388:2023, of which only the publisher's preview was read, without
+  the rules; where it may differ is not known. The patterns, the check character and the dimensions are those of MIL-STD-1189B of
+  1989, since cancelled. Checked by results: the same wide and narrow elements as zint, and read back by zxing-cpp and ZBar, on
+  clean images; no printed symbol was tried. No code comes from them.
 - **ITF-14** is not written from the standard of the symbology, ISO/IEC 16390:2007, of which only the publisher's preview was read,
   without the rules. The patterns, the dimensions and the rules are those of the GS1 General Specifications, release 26.0, chapter
   5.3. Checked by results: the same wide and narrow elements as zint, and read back by zxing-cpp and ZBar, on clean images; no

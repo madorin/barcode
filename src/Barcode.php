@@ -18,6 +18,7 @@ final class Barcode
         'ean'        => Ean\Encoder::class,
         'code128'    => Code128\Encoder::class,
         'datamatrix' => DataMatrix\Encoder::class,
+        'code39'     => Code39\Encoder::class,
         'itf14'      => Itf\Encoder::class,
         'pdf417'     => Pdf417\Encoder::class,
         'aztec'      => Aztec\Encoder::class,

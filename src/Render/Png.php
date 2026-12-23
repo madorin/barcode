@@ -68,31 +68,36 @@ final readonly class Png implements Renderer
         }
         $octets = self::octets();
 
-        $blank = "\0" . self::pack(str_repeat('1', $size), $octets);
+        // A line of pixels, '1' white, is the filter byte before them and whole octets, so strtr stays aligned on its keys.
+        $filter = '00000000';
+        $pad = str_repeat('0', (8 - $size % 8) % 8);
+        $blank = strtr($filter . str_repeat('1', $size) . $pad, $octets);
         $raw = str_repeat($blank, $offset);
         $light = str_repeat('1', $scale);
         $dark = str_repeat('0', $scale);
-        $before = str_repeat('1', $offset);
-        $tail = str_repeat('1', $after);
+        $before = $filter . str_repeat('1', $offset);
+        $tail = str_repeat('1', $after) . $pad;
         $glyphs = Glyphs::pixels($symbol->labels, $scale);
         $previous = null;
         foreach ($symbol->rows as $y => $row) {
             if ($row !== $previous) {
                 $line = $before . strtr($row, ['0' => $light, '1' => $dark]) . $tail;
-                $strip = str_repeat("\0" . self::pack($line, $octets), $scale);
+                $strip = str_repeat(strtr($line, $octets), $scale);
                 $previous = $row;
             }
             if (!isset($glyphs[$y])) {
                 $raw .= $strip;
                 continue;
             }
+            $lines = '';
             for ($i = 0; $i < $scale; $i++) {
                 $drawn = $line;
                 foreach ($glyphs[$y][$i] ?? [] as [$x, $length]) {
-                    $drawn = substr_replace($drawn, str_repeat('0', $length), $offset + $x, $length);
+                    $drawn = substr_replace($drawn, str_repeat('0', $length), strlen($before) + $x, $length);
                 }
-                $raw .= "\0" . self::pack($drawn, $octets);
+                $lines .= $drawn;
             }
+            $raw .= strtr($lines, $octets);
         }
         $raw .= str_repeat($blank, $after);
 
@@ -100,15 +105,6 @@ final readonly class Png implements Renderer
             . self::chunk('IHDR', pack('NNCCCCC', $size, $height, 1, 0, 0, 0, 0))
             . self::chunk('IDAT', $this->deflate($raw))
             . self::chunk('IEND', '');
-    }
-
-    /** @param array<string, string> $octets */
-    static private function pack(string $bits, array $octets): string
-    {
-        $bits .= str_repeat('0', (8 - strlen($bits) % 8) % 8);
-
-        // Every 8-bit window is a key, so strtr stays aligned on the octets.
-        return strtr($bits, $octets);
     }
 
     /** @return array<string, string> eight '0' and '1' => the byte they spell */

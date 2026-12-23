@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Test\Render;
 
 use Madorin\Barcode\Label;
-use Madorin\Barcode\Render\Digits;
+use Madorin\Barcode\Render\Glyphs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class DigitsTest extends TestCase
+final class GlyphsTest extends TestCase
 {
 
     /** @return iterable<string, array{Label, int}> */
@@ -17,6 +17,9 @@ final class DigitsTest extends TestCase
     {
         foreach ([1, 2, 3, 4, 7, 10] as $scale) {
             yield "$scale pixels a module" => [new Label('0123456789', 0, 0, 70, 8), $scale];
+        }
+        foreach ([1, 2, 3, 5] as $scale) {
+            yield "all of ASCII, $scale pixels a module" => [new Label(self::ascii(), 0, 0, 665, 8), $scale];
         }
         yield 'moved'        => [new Label('39', -9, 2, 14, 8), 3];
         yield 'twice as big' => [new Label('28', 1, 1, 28, 16), 3];
@@ -28,7 +31,7 @@ final class DigitsTest extends TestCase
     {
         $margin = 10;
         $dark = [];
-        foreach (Digits::paths([$label], $margin) as $pen => $path) {
+        foreach (Glyphs::paths([$label], $margin) as $pen => $path) {
             foreach (explode('M', substr($path, 1)) as $stroke) {
                 $points = array_map(
                     fn (array $at) => [((float) $at[0] - $margin) * $scale, ((float) $at[1] - $margin) * $scale],
@@ -62,6 +65,50 @@ final class DigitsTest extends TestCase
         }
     }
 
+    public function testEveryCharacterStaysInItsShareAndLooksLikeNoOther(): void
+    {
+        foreach ([2, 3, 4, 7] as $scale) {
+            $known = [];
+            foreach (str_split(trim(self::ascii())) as $character) {
+                $drawn = array_keys($this->drawn(new Label($character, 0, 0, 7, 8), $scale));
+                sort($drawn);
+                $pixels = array_map(fn (string $at) => explode(',', $at), $drawn);
+                [$x, $y] = [array_column($pixels, 0), array_column($pixels, 1)];
+
+                $this->assertGreaterThanOrEqual(1, min($x), "$character at $scale");
+                $this->assertLessThan(7 * $scale - 1, max($x), "$character at $scale");
+                $this->assertGreaterThanOrEqual(0, min($y), "$character at $scale");
+                $this->assertLessThan(10 * $scale, max($y), "$character at $scale");
+                $this->assertNotContains($drawn, $known, "$character at $scale");
+                $known[] = $drawn;
+            }
+        }
+    }
+
+    public function testOnlyACharacterThatGoesBelowItsLabelNeedsRoomThere(): void
+    {
+        $rows = array_fill(0, 8, str_repeat('0', 7));
+        foreach (str_split(trim(self::ascii())) as $character) {
+            $label = new Label($character, 0, 0, 7, 8);
+            try {
+                Glyphs::check(new Strip($rows, [$label]), 0);
+                $refused = false;
+            } catch (\InvalidArgumentException) {
+                $refused = true;
+            }
+
+            $this->assertSame($this->bottom($label, 8) >= 64, $refused, $character);
+        }
+    }
+
+    public function testASpaceKeepsThePlacesOfTheOthers(): void
+    {
+        $this->assertSame(
+            $this->drawn(new Label('B', 14, 0, 7, 8), 3),
+            array_diff_key($this->drawn(new Label('A B', 0, 0, 21, 8), 3), $this->drawn(new Label('A', 0, 0, 7, 8), 3)),
+        );
+    }
+
     public function testASmallDigitStandsOnTheSameLineAsAFullOne(): void
     {
         foreach ([2, 3, 4, 10] as $scale) {
@@ -79,21 +126,28 @@ final class DigitsTest extends TestCase
     /** @return iterable<string, array{Label, string}> */
     static public function refusals(): iterable
     {
-        yield 'a letter'         => [new Label('1A', 0, 0, 14, 8), "only digits and at least one, got '1A'"];
-        yield 'no text'          => [new Label('', 0, 0, 7, 8), "only digits and at least one, got ''"];
+        yield 'not ASCII'        => [new Label('é', 0, 0, 14, 8), "only visible ASCII characters and at least one, got 'é'"];
+        yield 'a control'        => [new Label("1\n", 0, 0, 14, 8), 'only visible ASCII characters'];
+        yield 'no text'          => [new Label('', 0, 0, 7, 8), "only visible ASCII characters and at least one, got ''"];
         yield 'above the symbol' => [new Label('1', 0, -1, 7, 8), "the label '1' is not within the height of the symbol, 12 modules"];
         yield 'below the symbol' => [new Label('1', 0, 5, 7, 8), "the label '1' is not within the height of the symbol, 12 modules"];
+        yield 'only its tail'    => [new Label('g', 0, 3, 7, 8), "the label 'g' is not within the height of the symbol, 12 modules"];
     }
 
     #[DataProvider('refusals')]
     public function testALabelThatCannotBeDrawnIsRefused(Label $label, string $message): void
     {
         $rows = array_fill(0, 12, str_repeat('0', 14));
-        Digits::check(new Strip($rows, [new Label('1', 0, 0, 7, 8), new Label('1', 0, 4, 7, 8)]), 0);
+        Glyphs::check(new Strip($rows, [new Label('1', 0, 0, 7, 8), new Label('1', 0, 4, 7, 8), new Label('g', 0, 2, 7, 8)]), 0);
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($message);
-        Digits::check(new Strip($rows, [$label]), 0);
+        Glyphs::check(new Strip($rows, [$label]), 0);
+    }
+
+    static private function ascii(): string
+    {
+        return implode(array_map(chr(...), range(32, 126)));
     }
 
     /** The lowest row with a dark pixel. */
@@ -106,7 +160,7 @@ final class DigitsTest extends TestCase
     private function drawn(Label $label, int $scale): array
     {
         $drawn = [];
-        foreach (Digits::pixels([$label], $scale) as $y => $rows) {
+        foreach (Glyphs::pixels([$label], $scale) as $y => $rows) {
             foreach ($rows as $i => $runs) {
                 foreach ($runs as [$x, $length]) {
                     for ($j = 0; $j < $length; $j++) {

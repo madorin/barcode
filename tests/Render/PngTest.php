@@ -6,7 +6,7 @@ namespace Test\Render;
 
 use Madorin\Barcode\{Label, Symbol};
 use Madorin\Barcode\Qr\Code;
-use Madorin\Barcode\Render\{Digits, Png};
+use Madorin\Barcode\Render\{Glyphs, Png};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -86,7 +86,7 @@ final class PngTest extends TestCase
                 }
             }
         }
-        foreach (Digits::pixels($labels, $scale) as $y => $rows) {
+        foreach (Glyphs::pixels($labels, $scale) as $y => $rows) {
             foreach ($rows as $i => $runs) {
                 foreach ($runs as [$x, $length]) {
                     for ($j = 0; $j < $length; $j++) {

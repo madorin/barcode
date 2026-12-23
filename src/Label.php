@@ -6,7 +6,8 @@ namespace Madorin\Barcode;
 
 /**
  * A line of text that goes with a symbol, in modules from its top left corner. $x may be negative, in the quiet zone;
- * the lines stay within the height of the symbol. Only digits, for now.
+ * the lines stay within the height of the symbol. Only visible ASCII; a letter with a tail goes below its label, by at
+ * most a quarter of the height.
  */
 final readonly class Label
 {

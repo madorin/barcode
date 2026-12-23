@@ -50,7 +50,7 @@ final readonly class Png implements Renderer
     {
         $size = $this->size;
         $margin = $this->margin ?? $symbol->quietZone;
-        Digits::check($symbol, $margin);
+        Glyphs::check($symbol, $margin);
         $n = $symbol->width + 2 * $margin;
         $scale = intdiv($size, $n);
         if ($scale < 1) {
@@ -74,7 +74,7 @@ final readonly class Png implements Renderer
         $dark = str_repeat('0', $scale);
         $before = str_repeat('1', $offset);
         $tail = str_repeat('1', $after);
-        $digits = Digits::pixels($symbol->labels, $scale);
+        $glyphs = Glyphs::pixels($symbol->labels, $scale);
         $previous = null;
         foreach ($symbol->rows as $y => $row) {
             if ($row !== $previous) {
@@ -82,13 +82,13 @@ final readonly class Png implements Renderer
                 $strip = str_repeat("\0" . self::pack($line, $octets), $scale);
                 $previous = $row;
             }
-            if (!isset($digits[$y])) {
+            if (!isset($glyphs[$y])) {
                 $raw .= $strip;
                 continue;
             }
             for ($i = 0; $i < $scale; $i++) {
                 $drawn = $line;
-                foreach ($digits[$y][$i] ?? [] as [$x, $length]) {
+                foreach ($glyphs[$y][$i] ?? [] as [$x, $length]) {
                     $drawn = substr_replace($drawn, str_repeat('0', $length), $offset + $x, $length);
                 }
                 $raw .= "\0" . self::pack($drawn, $octets);

@@ -39,7 +39,7 @@ final readonly class Svg implements Renderer
     public function render(Symbol $symbol): string
     {
         $margin = $this->margin ?? $symbol->quietZone;
-        Digits::check($symbol, $margin);
+        Glyphs::check($symbol, $margin);
         $w = $symbol->width + 2 * $margin;
         $h = $symbol->height + 2 * $margin;
         $d = '';
@@ -57,7 +57,7 @@ final readonly class Svg implements Renderer
             }
         }
         $text = '';
-        foreach (Digits::paths($symbol->labels, $margin) as $pen => $strokes) {
+        foreach (Glyphs::paths($symbol->labels, $margin) as $pen => $strokes) {
             // crispEdges, right for the modules, would make them jagged.
             $text .= "<path fill=\"none\" stroke=\"#000\" stroke-width=\"$pen\" stroke-linecap=\"round\""
                 . " stroke-linejoin=\"round\" shape-rendering=\"geometricPrecision\" d=\"$strokes\"/>";

@@ -1,9 +1,9 @@
 {
     "name": "madorin/barcode",
-    "description": "Barcode generator in pure PHP: no dependencies, no extensions; QR code, Data Matrix, PDF417 and Aztec Code, SVG and PNG output",
+    "description": "Barcode generator in pure PHP: no dependencies, no extensions; QR code, EAN-13 and EAN-8, Data Matrix, PDF417 and Aztec Code, SVG and PNG output",
     "type": "library",
     "license": "MIT",
-    "keywords": ["barcode", "qr", "qrcode", "qr-code", "datamatrix", "data-matrix", "gs1", "pdf417", "aztec", "aztec-code", "svg", "png"],
+    "keywords": ["barcode", "qr", "qrcode", "qr-code", "ean", "ean13", "ean8", "gtin", "datamatrix", "data-matrix", "gs1", "pdf417", "aztec", "aztec-code", "svg", "png"],
     "homepage": "https://github.com/madorin/barcode",
     "authors": [{ "name": "Marcodor", "homepage": "https://www.marcodor.com" }],
     "require": { "php": ">=8.4" },

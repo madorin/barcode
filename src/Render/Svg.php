@@ -35,7 +35,7 @@ final readonly class Svg implements Renderer
         return 'image/svg+xml';
     }
 
-    /** @throws \InvalidArgumentException when the margin would cut a label of the symbol */
+    /** @throws \InvalidArgumentException when the margin would cut a label of the symbol, or a label cannot be drawn */
     public function render(Symbol $symbol): string
     {
         $margin = $this->margin ?? $symbol->quietZone;

@@ -40,11 +40,17 @@ final class Digits
         [[16, 59, 27, 56, 37, 47, 44, 34, 45, 22, 42, 11, 34, 5, 24, 4, 15, 9, 11, 18, 12, 28, 19, 36, 29, 37, 39, 33, 45, 22]],
     ];
 
-    /** @throws \InvalidArgumentException when the margin would cut a label */
+    /** @throws \InvalidArgumentException for a label that is not digits or not within the height, or that the margin would cut */
     static public function check(Symbol $symbol, int $margin): void
     {
         $needed = 0;
         foreach ($symbol->labels as $label) {
+            if (preg_match('/^[0-9]+$/D', $label->text) !== 1) {
+                throw new \InvalidArgumentException("a label has only digits and at least one, got '$label->text'");
+            }
+            if ($label->y < 0 || $label->y + $label->height > $symbol->height) {
+                throw new \InvalidArgumentException("the label '$label->text' is not within the height of the symbol, $symbol->height modules");
+            }
             $needed = max($needed, -$label->x, $label->x + $label->width - $symbol->width);
         }
         if ($margin < $needed) {
@@ -54,7 +60,7 @@ final class Digits
 
     /**
      * @param list<Label> $labels
-     * @return array<string, string> by the thickness of the pen, in modules: the data of a path to stroke
+     * @return array<int|string, string> by the thickness of the pen, in modules: the data of a path to stroke
      */
     static public function paths(array $labels, int $margin): array
     {

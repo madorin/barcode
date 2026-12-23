@@ -62,6 +62,26 @@ final class DigitsTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{Label, string}> */
+    static public function refusals(): iterable
+    {
+        yield 'a letter'         => [new Label('1A', 0, 0, 14, 8), "only digits and at least one, got '1A'"];
+        yield 'no text'          => [new Label('', 0, 0, 7, 8), "only digits and at least one, got ''"];
+        yield 'above the symbol' => [new Label('1', 0, -1, 7, 8), "the label '1' is not within the height of the symbol, 12 modules"];
+        yield 'below the symbol' => [new Label('1', 0, 5, 7, 8), "the label '1' is not within the height of the symbol, 12 modules"];
+    }
+
+    #[DataProvider('refusals')]
+    public function testALabelThatCannotBeDrawnIsRefused(Label $label, string $message): void
+    {
+        $rows = array_fill(0, 12, str_repeat('0', 14));
+        Digits::check(new Strip($rows, [new Label('1', 0, 0, 7, 8), new Label('1', 0, 4, 7, 8)]), 0);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+        Digits::check(new Strip($rows, [$label]), 0);
+    }
+
     /** @return array<string, true> by "x,y", in pixels */
     private function drawn(Label $label, int $scale): array
     {

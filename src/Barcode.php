@@ -15,6 +15,7 @@ final class Barcode
 
     private const array SYMBOLOGIES = [
         'qr'         => Qr\Encoder::class,
+        'ean'        => Ean\Encoder::class,
         'datamatrix' => DataMatrix\Encoder::class,
         'pdf417'     => Pdf417\Encoder::class,
         'aztec'      => Aztec\Encoder::class,

@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Test\Ean;
+
+use Madorin\Barcode\Ean\Spec;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class SpecTest extends TestCase
+{
+
+    /** @return iterable<string, array{string, string}> */
+    static public function numbers(): iterable
+    {
+        yield 'EAN-13'             => ['400638133393', '1'];
+        yield 'EAN-13, an ISBN'    => ['978030640615', '7'];
+        yield 'EAN-13, a sum of 0' => ['000000000000', '0'];
+        yield 'EAN-8'              => ['9638507', '4'];
+        yield 'EAN-8, check 0'     => ['1234567', '0'];
+    }
+
+    #[DataProvider('numbers')]
+    public function testTheCheckDigit(string $digits, string $expected): void
+    {
+        $this->assertSame($expected, Spec::checkDigit($digits));
+    }
+}

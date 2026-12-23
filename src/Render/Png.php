@@ -44,7 +44,7 @@ final readonly class Png implements Renderer
 
     /**
      * @throws \InvalidArgumentException when $size is too small for the symbol and the margin, or makes the image too high,
-     *                                   or the margin would cut a label of the symbol
+     *                                   or the margin would cut a label of the symbol, or a label cannot be drawn
      */
     public function render(Symbol $symbol): string
     {

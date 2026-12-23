@@ -13,7 +13,7 @@ namespace Madorin\Barcode;
 final class Barcode
 {
 
-    private const array SYMBOLOGIES = ['qr' => Qr\Encoder::class];
+    private const array SYMBOLOGIES = ['qr' => Qr\Encoder::class, 'pdf417' => Pdf417\Encoder::class];
 
     private const array RENDERERS = ['svg' => Render\Svg::class, 'png' => Render\Png::class];
 

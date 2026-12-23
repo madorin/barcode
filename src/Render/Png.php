@@ -17,7 +17,7 @@ final readonly class Png implements Renderer
     /** At most what a stored deflate block holds. */
     private const int STORED_BLOCK = 65535;
 
-    /** The image is built in memory: 10 000 px a side is about 12 MB. */
+    /** In pixels; the image is built in memory: MAX_SIZE a side, the most a higher one may cover too, is about 12 MB. */
     private const int MAX_SIZE = 10000;
 
     private const int MAX_MARGIN = 100;
@@ -42,7 +42,7 @@ final readonly class Png implements Renderer
         return 'image/png';
     }
 
-    /** @throws \InvalidArgumentException when $size is too small for the symbol and the margin */
+    /** @throws \InvalidArgumentException when $size is too small for the symbol and the margin, or makes the image too high */
     public function render(Symbol $symbol): string
     {
         $size = $this->size;
@@ -57,6 +57,11 @@ final readonly class Png implements Renderer
         $offset = intdiv($size - $symbol->width * $scale, 2);
         $after = $size - $offset - $symbol->width * $scale;
         $height = $offset + $symbol->height * $scale + $after;
+        if ($size * $height > self::MAX_SIZE ** 2) {
+            throw new \InvalidArgumentException(
+                "an image of $size × $height pixels is over the " . self::MAX_SIZE ** 2 . ' allowed, take a smaller size',
+            );
+        }
         $octets = self::octets();
 
         $blank = "\0" . self::pack(str_repeat('1', $size), $octets);
@@ -65,9 +70,14 @@ final readonly class Png implements Renderer
         $dark = str_repeat('0', $scale);
         $before = str_repeat('1', $offset);
         $tail = str_repeat('1', $after);
+        $previous = null;
         foreach ($symbol->rows as $row) {
-            $line = $before . strtr($row, ['0' => $light, '1' => $dark]) . $tail;
-            $raw .= str_repeat("\0" . self::pack($line, $octets), $scale);
+            if ($row !== $previous) {
+                $line = $before . strtr($row, ['0' => $light, '1' => $dark]) . $tail;
+                $strip = str_repeat("\0" . self::pack($line, $octets), $scale);
+                $previous = $row;
+            }
+            $raw .= $strip;
         }
         $raw .= str_repeat($blank, $after);
 

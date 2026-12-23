@@ -9,7 +9,7 @@
          failOnWarning="true"
          failOnNotice="true">
     <testsuites>
-        <!-- Live/ needs zbarimg, which the test image has; unit is everything else. -->
+        <!-- Live/ needs zbarimg and ZXingReader, which the test image has; unit is everything else. -->
         <testsuite name="unit">
             <directory>tests</directory>
             <exclude>tests/Live</exclude>

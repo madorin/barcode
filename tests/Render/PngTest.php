@@ -70,6 +70,15 @@ final class PngTest extends TestCase
         new Png(size: 28)->render(Code::encode('a'));
     }
 
+    public function testAnImageMuchHigherThanWideIsRefusedBeforeItFillsTheMemory(): void
+    {
+        $symbol = new Strip(array_fill(0, 200, '1011'));
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('take a smaller size');
+        new Png(size: 10000)->render($symbol);
+    }
+
     /** @return iterable<string, array{int, ?int}> */
     static public function refusals(): iterable
     {

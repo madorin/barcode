@@ -56,11 +56,13 @@ final class SvgTest extends TestCase
         $margin = 3;
         $svg = new Svg(margin: $margin)->render($symbol);
 
-        preg_match_all('/M(\d+) (\d+)h(\d+)v1h-\3z/', $svg, $rects, PREG_SET_ORDER);
+        preg_match_all('/M(\d+) (\d+)h(\d+)v(\d+)h-\3z/', explode('<path d=', $svg)[1], $rects, PREG_SET_ORDER);
         $drawn = [];
-        foreach ($rects as [, $x, $y, $w]) {
-            for ($i = 0; $i < (int) $w; $i++) {
-                $drawn[] = ((int) $x + $i - $margin) . ',' . ((int) $y - $margin);
+        foreach ($rects as [, $x, $y, $w, $h]) {
+            for ($j = 0; $j < (int) $h; $j++) {
+                for ($i = 0; $i < (int) $w; $i++) {
+                    $drawn[] = ((int) $x + $i - $margin) . ',' . ((int) $y + $j - $margin);
+                }
             }
         }
         $dark = [];
@@ -72,7 +74,19 @@ final class SvgTest extends TestCase
             }
         }
 
+        sort($dark);
+        sort($drawn);
         $this->assertSame($dark, $drawn);
+    }
+
+    public function testEqualRowsInSuccessionAreOneRectangleHigh(): void
+    {
+        $svg = new Svg(margin: 0)->render(new Strip(['101', '101', '110', '101']));
+
+        $this->assertStringContainsString(
+            '<path d="M0 0h1v2h-1zM2 0h1v2h-1zM0 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1z"/>',
+            $svg,
+        );
     }
 
     /** @return iterable<string, array{?int, ?int}> */

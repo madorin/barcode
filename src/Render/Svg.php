@@ -6,7 +6,10 @@ namespace Madorin\Barcode\Render;
 
 use Madorin\Barcode\Symbol;
 
-/** One rectangle a horizontal run of dark modules, all in a single path, on an opaque white background. */
+/**
+ * One rectangle a horizontal run of dark modules, as high as the equal rows that follow, all in a single path, on an
+ * opaque white background.
+ */
 final readonly class Svg implements Renderer
 {
 
@@ -38,12 +41,17 @@ final readonly class Svg implements Renderer
         $w = $symbol->width + 2 * $margin;
         $h = $symbol->height + 2 * $margin;
         $d = '';
-        foreach ($symbol->rows as $y => $row) {
-            preg_match_all('/1+/', $row, $runs, PREG_OFFSET_CAPTURE);
+        $rows = $symbol->rows;
+        for ($y = 0, $count = count($rows); $y < $count; $y += $height) {
+            $height = 1;
+            while ($y + $height < $count && $rows[$y + $height] === $rows[$y]) {
+                $height++;
+            }
+            preg_match_all('/1+/', $rows[$y], $runs, PREG_OFFSET_CAPTURE);
             $top = $y + $margin;
             foreach ($runs[0] as [$run, $x]) {
                 $length = strlen($run);
-                $d .= 'M' . ($x + $margin) . " {$top}h{$length}v1h-{$length}z";
+                $d .= 'M' . ($x + $margin) . " {$top}h{$length}v{$height}h-{$length}z";
             }
         }
         $dimensions = '';

@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Test\Render;
+
+use Madorin\Barcode\Label;
+use Madorin\Barcode\Render\Digits;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+final class DigitsTest extends TestCase
+{
+
+    /** @return iterable<string, array{Label, int}> */
+    static public function drawings(): iterable
+    {
+        foreach ([1, 2, 3, 4, 7, 10] as $scale) {
+            yield "$scale pixels a module" => [new Label('0123456789', 0, 0, 70, 8), $scale];
+        }
+        yield 'moved'        => [new Label('39', -9, 2, 14, 8), 3];
+        yield 'twice as big' => [new Label('28', 1, 1, 28, 16), 3];
+        yield 'spread out'   => [new Label('47', 0, 0, 22, 8), 3];
+    }
+
+    #[DataProvider('drawings')]
+    public function testThePixelsAreThoseWithTheirCentreUnderThePenOfThePath(Label $label, int $scale): void
+    {
+        $margin = 10;
+        $dark = [];
+        foreach (Digits::paths([$label], $margin) as $pen => $path) {
+            foreach (explode('M', substr($path, 1)) as $stroke) {
+                $points = array_map(
+                    fn (array $at) => [((float) $at[0] - $margin) * $scale, ((float) $at[1] - $margin) * $scale],
+                    array_chunk(explode(' ', $stroke), 2),
+                );
+                for ($i = 1; $i < count($points); $i++) {
+                    $dark += self::near($points[$i - 1], $points[$i], $pen * $scale / 2);
+                }
+            }
+        }
+        $drawn = $this->drawn($label, $scale);
+
+        ksort($dark);
+        ksort($drawn);
+        $this->assertSame($dark, $drawn);
+    }
+
+    public function testADigitStaysInItsShareOfTheLabel(): void
+    {
+        foreach ([1, 2, 3, 4, 7] as $scale) {
+            for ($digit = 0; $digit < 10; $digit++) {
+                $pixels = array_map(fn (string $at) => explode(',', $at), array_keys($this->drawn(new Label("$digit", 0, 0, 7, 8), $scale)));
+                [$x, $y] = [array_column($pixels, 0), array_column($pixels, 1)];
+
+                // A light column on each side keeps a digit away from the next one and from the bars.
+                $this->assertGreaterThanOrEqual(intdiv($scale + 1, 2), min($x), "$digit at $scale");
+                $this->assertLessThan(7 * $scale - intdiv($scale, 2), max($x), "$digit at $scale");
+                $this->assertGreaterThanOrEqual(0, min($y), "$digit at $scale");
+                $this->assertLessThan(8 * $scale, max($y), "$digit at $scale");
+            }
+        }
+    }
+
+    /** @return array<string, true> by "x,y", in pixels */
+    private function drawn(Label $label, int $scale): array
+    {
+        $drawn = [];
+        foreach (Digits::pixels([$label], $scale) as $y => $rows) {
+            foreach ($rows as $i => $runs) {
+                foreach ($runs as [$x, $length]) {
+                    for ($j = 0; $j < $length; $j++) {
+                        $drawn[($x + $j) . ',' . ($y * $scale + $i)] = true;
+                    }
+                }
+            }
+        }
+
+        return $drawn;
+    }
+
+    /**
+     * @param array{float, float} $a
+     * @param array{float, float} $b
+     * @return array<string, true> by "x,y": the pixels with their centre, a hair right and down, within $radius of the segment
+     */
+    static private function near(array $a, array $b, float $radius): array
+    {
+        [$dx, $dy] = [$b[0] - $a[0], $b[1] - $a[1]];
+        $near = [];
+        for ($py = (int) floor(min($a[1], $b[1]) - $radius) - 1; $py <= max($a[1], $b[1]) + $radius; $py++) {
+            for ($px = (int) floor(min($a[0], $b[0]) - $radius) - 1; $px <= max($a[0], $b[0]) + $radius; $px++) {
+                [$x, $y] = [$px + 0.500001 - $a[0], $py + 0.500001 - $a[1]];
+                $t = max(0, min(1, ($x * $dx + $y * $dy) / ($dx ** 2 + $dy ** 2)));
+                if (hypot($x - $t * $dx, $y - $t * $dy) <= $radius) {
+                    $near["$px,$py"] = true;
+                }
+            }
+        }
+
+        return $near;
+    }
+}

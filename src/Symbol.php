@@ -23,6 +23,9 @@ interface Symbol
     /** @var list<string> a string a row, $width characters, '1' a dark module */
     public array $rows { get; }
 
+    /** @var list<Label> the text to draw with the modules, which are not in $rows; empty for a 2D code */
+    public array $labels { get; }
+
     /** False outside the symbol, so a reader of the grid may ask for the quiet zone too. */
     public function dark(int $x, int $y): bool;
 }

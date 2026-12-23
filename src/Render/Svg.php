@@ -8,7 +8,7 @@ use Madorin\Barcode\Symbol;
 
 /**
  * One rectangle a horizontal run of dark modules, as high as the equal rows that follow, all in a single path, on an
- * opaque white background.
+ * opaque white background; the labels are strokes, in a path of their own.
  */
 final readonly class Svg implements Renderer
 {
@@ -35,9 +35,11 @@ final readonly class Svg implements Renderer
         return 'image/svg+xml';
     }
 
+    /** @throws \InvalidArgumentException when the margin would cut a label of the symbol */
     public function render(Symbol $symbol): string
     {
         $margin = $this->margin ?? $symbol->quietZone;
+        Digits::check($symbol, $margin);
         $w = $symbol->width + 2 * $margin;
         $h = $symbol->height + 2 * $margin;
         $d = '';
@@ -54,6 +56,12 @@ final readonly class Svg implements Renderer
                 $d .= 'M' . ($x + $margin) . " {$top}h{$length}v{$height}h-{$length}z";
             }
         }
+        $text = '';
+        foreach (Digits::paths($symbol->labels, $margin) as $pen => $strokes) {
+            // crispEdges, right for the modules, would make them jagged.
+            $text .= "<path fill=\"none\" stroke=\"#000\" stroke-width=\"$pen\" stroke-linecap=\"round\""
+                . " stroke-linejoin=\"round\" shape-rendering=\"geometricPrecision\" d=\"$strokes\"/>";
+        }
         $dimensions = '';
         if ($this->size !== null) {
             $height = rtrim(rtrim(number_format($this->size * $h / $w, 2, '.', ''), '0'), '.');
@@ -62,6 +70,6 @@ final readonly class Svg implements Renderer
 
         return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 $w $h\"$dimensions shape-rendering=\"crispEdges\">"
             . "<path fill=\"#fff\" d=\"M0 0h{$w}v{$h}h-{$w}z\"/>"
-            . "<path d=\"$d\"/></svg>";
+            . "<path d=\"$d\"/>$text</svg>";
     }
 }

@@ -20,6 +20,9 @@ final readonly class Code implements Symbol
 
     public int $quietZone;
 
+    /** none: the text of a 2D code is not shown */
+    public array $labels;
+
     /**
      * @param list<string> $rows a string a row of modules, $width characters, '1' a dark module
      */
@@ -37,6 +40,7 @@ final readonly class Code implements Symbol
         $this->width = Spec::width($columns);
         $this->height = $rowCount * $rowHeight;
         $this->quietZone = Spec::QUIET_ZONE;
+        $this->labels = [];
     }
 
     /**

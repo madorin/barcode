@@ -42,11 +42,15 @@ final readonly class Png implements Renderer
         return 'image/png';
     }
 
-    /** @throws \InvalidArgumentException when $size is too small for the symbol and the margin, or makes the image too high */
+    /**
+     * @throws \InvalidArgumentException when $size is too small for the symbol and the margin, or makes the image too high,
+     *                                   or the margin would cut a label of the symbol
+     */
     public function render(Symbol $symbol): string
     {
         $size = $this->size;
         $margin = $this->margin ?? $symbol->quietZone;
+        Digits::check($symbol, $margin);
         $n = $symbol->width + 2 * $margin;
         $scale = intdiv($size, $n);
         if ($scale < 1) {
@@ -70,14 +74,25 @@ final readonly class Png implements Renderer
         $dark = str_repeat('0', $scale);
         $before = str_repeat('1', $offset);
         $tail = str_repeat('1', $after);
+        $digits = Digits::pixels($symbol->labels, $scale);
         $previous = null;
-        foreach ($symbol->rows as $row) {
+        foreach ($symbol->rows as $y => $row) {
             if ($row !== $previous) {
                 $line = $before . strtr($row, ['0' => $light, '1' => $dark]) . $tail;
                 $strip = str_repeat("\0" . self::pack($line, $octets), $scale);
                 $previous = $row;
             }
-            $raw .= $strip;
+            if (!isset($digits[$y])) {
+                $raw .= $strip;
+                continue;
+            }
+            for ($i = 0; $i < $scale; $i++) {
+                $drawn = $line;
+                foreach ($digits[$y][$i] ?? [] as [$x, $length]) {
+                    $drawn = substr_replace($drawn, str_repeat('0', $length), $offset + $x, $length);
+                }
+                $raw .= "\0" . self::pack($drawn, $octets);
+            }
         }
         $raw .= str_repeat($blank, $after);
 

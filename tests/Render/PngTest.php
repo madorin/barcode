@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Test\Render;
 
+use Madorin\Barcode\{Label, Symbol};
 use Madorin\Barcode\Qr\Code;
-use Madorin\Barcode\Render\Png;
-use Madorin\Barcode\Symbol;
+use Madorin\Barcode\Render\{Digits, Png};
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -53,6 +53,60 @@ final class PngTest extends TestCase
         $this->assertGreaterThanOrEqual($margin * $scale, $offset);
         $this->assertSame($size - $symbol->width * $scale + $symbol->height * $scale, $height);
         $this->assertSame($expected, $pixels);
+    }
+
+    /** @return iterable<string, array{int, int, bool}> */
+    static public function labelled(): iterable
+    {
+        yield 'a pixel a module'            => [40, 1, true];
+        yield 'exactly 3 pixels a module'   => [120, 3, true];
+        yield 'more than the modules take'  => [131, 3, true];
+        yield 'stored'                      => [131, 3, false];
+        yield 'almost 2 pixels a module'    => [79, 1, true];
+    }
+
+    #[DataProvider('labelled')]
+    public function testTheLabelsAreDrawnOverTheModulesWhereTheySay(int $size, int $scale, bool $compress): void
+    {
+        $bars = str_repeat('10', 9);
+        $guards = '1' . str_repeat('0', 16) . '1';
+        $blank = str_repeat('0', 18);
+        $labels = [new Label('4', -9, 4, 7, 8), new Label('07', 2, 4, 14, 8)];
+        $symbol = new Strip([$bars, $bars, $bars, $guards, $guards, $guards, ...array_fill(0, 6, $blank)], $labels);
+
+        $chunks = $this->chunks(new Png(size: $size, margin: 11, compress: $compress)->render($symbol));
+        $pixels = $this->pixels(gzuncompress($chunks[1][1]), $size);
+
+        $offset = intdiv($size - 18 * $scale, 2);
+        $expected = array_fill(0, $size - 6 * $scale, str_repeat('1', $size));
+        foreach ($expected as $py => $line) {
+            for ($px = 0; $px < $size; $px++) {
+                if ($symbol->dark((int) floor(($px - $offset) / $scale), (int) floor(($py - $offset) / $scale))) {
+                    $expected[$py][$px] = '0';
+                }
+            }
+        }
+        foreach (Digits::pixels($labels, $scale) as $y => $rows) {
+            foreach ($rows as $i => $runs) {
+                foreach ($runs as [$x, $length]) {
+                    for ($j = 0; $j < $length; $j++) {
+                        $expected[$offset + $y * $scale + $i][$offset + $x + $j] = '0';
+                    }
+                }
+            }
+        }
+
+        $this->assertSame($expected, $pixels);
+    }
+
+    public function testAMarginThatCutsALabelIsRefused(): void
+    {
+        $symbol = new Strip(labels: [new Label('4', -7, 0, 7, 3)]);
+        new Png(size: 100, margin: 7)->render($symbol);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('a margin of 6 cuts the text of the symbol, it needs at least 7');
+        new Png(size: 100, margin: 6)->render($symbol);
     }
 
     public function testStoredBlocksSpanALargeImage(): void

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Test\Render;
 
+use Madorin\Barcode\{Label, Symbol};
 use Madorin\Barcode\Qr\Code;
 use Madorin\Barcode\Render\Svg;
-use Madorin\Barcode\Symbol;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -87,6 +87,28 @@ final class SvgTest extends TestCase
             '<path d="M0 0h1v2h-1zM2 0h1v2h-1zM0 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1z"/>',
             $svg,
         );
+    }
+
+    public function testALabelIsStrokedWhereItSays(): void
+    {
+        $rows = array_fill(0, 12, '1000000001');
+        $plain = new Svg(margin: 4)->render(new Strip($rows));
+        $svg = new Svg(margin: 4)->render(new Strip($rows, [new Label('11', -2, 3, 14, 8)]));
+
+        // The 1 goes from its flag to its top and foot: 2, 0.5 and 7.5 modules from the corner of its cell.
+        $path = '<path fill="none" stroke="#000" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"'
+            . ' shape-rendering="geometricPrecision" d="M4 9 5.75 7.5 5.75 14.5M11 9 12.75 7.5 12.75 14.5"/>';
+        $this->assertSame(str_replace('</svg>', "$path</svg>", $plain), $svg);
+    }
+
+    public function testAMarginThatCutsALabelIsRefused(): void
+    {
+        $symbol = new Strip(labels: [new Label('4', 11, 0, 7, 3)]);
+        new Svg(margin: 5)->render($symbol);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('a margin of 4 cuts the text of the symbol, it needs at least 5');
+        new Svg(margin: 4)->render($symbol);
     }
 
     /** @return iterable<string, array{?int, ?int}> */

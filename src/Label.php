@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Madorin\Barcode;
+
+/**
+ * A line of text that goes with a symbol, in modules from its top left corner. $x may be negative, in the quiet zone;
+ * the lines stay within the height of the symbol. Only digits, for now.
+ */
+final readonly class Label
+{
+
+    /** The characters share the width equally. */
+    public function __construct(
+        public string $text,
+        public int $x,
+        public int $y,
+        public int $width,
+        public int $height,
+    ) {
+    }
+}

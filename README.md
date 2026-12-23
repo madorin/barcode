@@ -1,13 +1,43 @@
 # madorin/barcode
 
-A fast barcode generator in pure PHP, with no dependencies and no required extensions, that draws SVG and PNG:
-a typical URL becomes an SVG in under a millisecond.
+[![Tests](https://github.com/madorin/barcode/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/madorin/barcode/actions/workflows/test.yml)
+[![Version](https://img.shields.io/packagist/v/madorin/barcode)](https://packagist.org/packages/madorin/barcode)
+[![PHP](https://img.shields.io/packagist/dependency-v/madorin/barcode/php)](composer.json)
+[![Licence](https://img.shields.io/packagist/l/madorin/barcode)](LICENSE)
+
+A fast barcode generator in pure PHP that draws SVG and PNG.
+
+- 🔳 **Eight symbologies:** QR code, EAN and UPC, Code 128, Data Matrix, Code 39, ITF-14, PDF417, Aztec Code
+- 📦 **Nothing else to install:** no dependencies, no required extensions
+- ⚡ **Fast:** a typical URL becomes an SVG in under a millisecond
+- 🏷️ **GS1:** GS1-128 and GS1 DataMatrix
+- 🖨️ **Made for print:** sharp PNG, a whole number of pixels a module, and the sizes for the usual printers
+- ⚙️ **From a config:** symbologies and formats by name
 
 ```php
 use Madorin\Barcode\{Qr, Render\Svg};
 
 $svg = new Svg(size: 300)->render(Qr\Code::encode('https://example.com/invoice/1'));
 ```
+
+<table>
+<tr>
+<td align="center"><a href="docs/qr-code.md"><img src="docs/images/qr-code.svg" alt="QR code"></a><br><a href="docs/qr-code.md"><b>QR code</b></a></td>
+<td align="center"><a href="docs/ean.md"><img src="docs/images/ean-13.svg" alt="EAN-13"></a><br><a href="docs/ean.md"><b>EAN-13</b>, UPC-A, EAN-8</a></td>
+</tr>
+<tr>
+<td align="center"><a href="docs/code-128.md"><img src="docs/images/code-128.svg" alt="Code 128"></a><br><a href="docs/code-128.md"><b>Code 128</b>, GS1-128</a></td>
+<td align="center"><a href="docs/data-matrix.md"><img src="docs/images/data-matrix.svg" alt="Data Matrix"></a><br><a href="docs/data-matrix.md"><b>Data Matrix</b></a></td>
+</tr>
+<tr>
+<td align="center"><a href="docs/code-39.md"><img src="docs/images/code-39.svg" alt="Code 39"></a><br><a href="docs/code-39.md"><b>Code 39</b></a></td>
+<td align="center"><a href="docs/itf-14.md"><img src="docs/images/itf-14.svg" alt="ITF-14"></a><br><a href="docs/itf-14.md"><b>ITF-14</b></a></td>
+</tr>
+<tr>
+<td align="center"><a href="docs/pdf417.md"><img src="docs/images/pdf417.svg" alt="PDF417"></a><br><a href="docs/pdf417.md"><b>PDF417</b></a></td>
+<td align="center"><a href="docs/aztec-code.md"><img src="docs/images/aztec-code.svg" alt="Aztec Code"></a><br><a href="docs/aztec-code.md"><b>Aztec Code</b></a></td>
+</tr>
+</table>
 
 ## Installation
 

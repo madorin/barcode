@@ -2,6 +2,8 @@
 
 [All symbologies](../README.md#symbologies) · [Drawing and printing](rendering.md)
 
+![EAN-13](images/ean-13.svg) ![UPC-A](images/upc-a.svg) ![EAN-8](images/ean-8.svg)
+
 ```php
 use Madorin\Barcode\Ean\Code;
 

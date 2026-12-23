@@ -2,6 +2,8 @@
 
 [All symbologies](../README.md#symbologies) · [Drawing and printing](rendering.md)
 
+![ITF-14](images/itf-14.svg)
+
 ```php
 use Madorin\Barcode\Itf\Code;
 

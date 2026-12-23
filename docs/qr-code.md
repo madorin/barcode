@@ -2,6 +2,8 @@
 
 [All symbologies](../README.md#symbologies) · [Drawing and printing](rendering.md)
 
+![QR code](images/qr-code.svg)
+
 ```php
 use Madorin\Barcode\Qr\{Code, Level, Segment};
 

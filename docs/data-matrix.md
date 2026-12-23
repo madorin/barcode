@@ -2,6 +2,8 @@
 
 [All symbologies](../README.md#symbologies) · [Drawing and printing](rendering.md)
 
+![Data Matrix, square](images/data-matrix.svg) ![Data Matrix, rectangle](images/data-matrix-rectangle.svg)
+
 ```php
 use Madorin\Barcode\DataMatrix\{Code, Shape};
 

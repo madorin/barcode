@@ -2,6 +2,8 @@
 
 [All symbologies](../README.md#symbologies) · [Drawing and printing](rendering.md)
 
+![Code 39](images/code-39.svg)
+
 ```php
 use Madorin\Barcode\Code39\Code;
 

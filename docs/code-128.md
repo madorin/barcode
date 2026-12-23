@@ -2,6 +2,8 @@
 
 [All symbologies](../README.md#symbologies) · [Drawing and printing](rendering.md)
 
+![Code 128](images/code-128.svg)
+
 ```php
 use Madorin\Barcode\Code128\Code;
 
@@ -44,6 +46,8 @@ a `size` that is a multiple of the width with the quiet zone, or at least 2.5 pi
 drawn as 2 or as 3 pixels, ZXingReader misses some.
 
 ## GS1-128
+
+![GS1-128](images/gs1-128.svg)
 
 **GS1-128** takes the same data as a GS1 DataMatrix: the element string as it is transmitted, without parentheses, and with
 `"\x1D"` after a field of variable length that is not the last. At most 48 characters, separators included. The fields are told

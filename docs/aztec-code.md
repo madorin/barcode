@@ -2,6 +2,8 @@
 
 [All symbologies](../README.md#symbologies) · [Drawing and printing](rendering.md)
 
+![Aztec Code](images/aztec-code.svg)
+
 ```php
 use Madorin\Barcode\Aztec\Code;
 

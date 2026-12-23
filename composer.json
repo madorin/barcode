@@ -1,9 +1,9 @@
 {
     "name": "madorin/barcode",
-    "description": "Barcode generator in pure PHP: no dependencies, no extensions; QR code and PDF417, SVG and PNG output",
+    "description": "Barcode generator in pure PHP: no dependencies, no extensions; QR code, Data Matrix and PDF417, SVG and PNG output",
     "type": "library",
     "license": "MIT",
-    "keywords": ["barcode", "qr", "qrcode", "qr-code", "pdf417", "svg", "png"],
+    "keywords": ["barcode", "qr", "qrcode", "qr-code", "datamatrix", "data-matrix", "gs1", "pdf417", "svg", "png"],
     "homepage": "https://github.com/madorin/barcode",
     "authors": [{ "name": "Marcodor", "homepage": "https://www.marcodor.com" }],
     "require": { "php": ">=8.4" },

@@ -3,4 +3,4 @@
 /composer.lock
 /.claude/
 /.idea/
-/tests/.local/
+.local/

@@ -17,6 +17,7 @@ final class Barcode
         'qr'         => Qr\Encoder::class,
         'datamatrix' => DataMatrix\Encoder::class,
         'pdf417'     => Pdf417\Encoder::class,
+        'aztec'      => Aztec\Encoder::class,
     ];
 
     private const array RENDERERS = ['svg' => Render\Svg::class, 'png' => Render\Png::class];

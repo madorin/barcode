@@ -19,8 +19,8 @@
 
 - Everything is in English: code, comments, commit messages, README.
 - No dependency and no required extension; `ext-zlib` is only suggested.
-- One namespace a symbology (`Qr\`, `DataMatrix\`, `Pdf417\`); `Render\` draws any `Symbol`. The public API is `Barcode`, `Symbol`, `Symbology`, `Qr\Level`, `Qr\Mode`, `Qr\Segment`, `Qr\Code`, `Qr\Encoder`,
-  `DataMatrix\Code`, `DataMatrix\Encoder`, `DataMatrix\Shape`, `Pdf417\Code`, `Pdf417\Encoder` and `Render\*`; everything else is `@internal`.
+- One namespace a symbology (`Qr\`, `DataMatrix\`, `Pdf417\`, `Aztec\`); `Render\` draws any `Symbol`. The public API is `Barcode`, `Symbol`, `Symbology`, `Qr\Level`, `Qr\Mode`, `Qr\Segment`, `Qr\Code`, `Qr\Encoder`,
+  `DataMatrix\Code`, `DataMatrix\Encoder`, `DataMatrix\Shape`, `Pdf417\Code`, `Pdf417\Encoder`, `Aztec\Code`, `Aztec\Encoder` and `Render\*`; everything else is `@internal`.
 - `@internal` members of public types (`Segment::$bits`, `Mode::indicator()`, `Level::formatBits()`, …) may change in any release.
 - A new symbology or renderer gets its name in `Barcode`. Nothing shared between symbologies beyond `Symbol`, `Symbology` and `ReedSolomon` (GF(256), for `Qr\` and `DataMatrix\`) before a second one needs it (guard bars and the text under a linear code come with the first linear code).
 - `declare(strict_types=1);` in every file; all classes `final`, value classes `readonly`.

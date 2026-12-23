@@ -8,6 +8,7 @@ a typical URL becomes an SVG in under a millisecond.
 | [QR code](#qr-code) | `qr` | square | 7089 digits, 4296 capitals, 2953 bytes | 4 levels |
 | [Data Matrix](#data-matrix), GS1 included | `datamatrix` | square or rectangle | 3116 digits, 2335 capitals, 1555 bytes | fixed by the size |
 | [PDF417](#pdf417) | `pdf417` | wide, stacked rows | 2710 digits, 1850 capitals, 1108 bytes | 9 levels |
+| [Aztec Code](#aztec-code) | `aztec` | square, no quiet zone | 4729 digits, 3784 capitals, 2360 bytes | any percentage, 5 to 95 |
 
 ## Installation
 
@@ -20,12 +21,13 @@ PHP 8.4 or later. `ext-zlib` is optional: with it, PNG files are smaller.
 ## Usage
 
 ```php
-use Madorin\Barcode\{DataMatrix, Pdf417, Qr};
+use Madorin\Barcode\{Aztec, DataMatrix, Pdf417, Qr};
 use Madorin\Barcode\Render\{Png, Svg};
 
 $code = Qr\Code::encode('https://example.com/invoice/1');
 $code = DataMatrix\Code::encode('INV-0001');
 $code = Pdf417\Code::encode('https://example.com/invoice/1');
+$code = Aztec\Code::encode('https://example.com/invoice/1');
 
 $svg = new Svg(size: 300)->render($code);
 $png = new Png(size: 300, margin: 2)->render($code);
@@ -46,9 +48,9 @@ $renderer  = Barcode::renderer('svg', size: 300);        // a Render\Svg
 $image     = $renderer->render($symbology->encode($data));
 ```
 
-The symbologies are `qr`, `datamatrix` and `pdf417`, the renderers `svg` and `png`, in any case. The options are those of
-each constructor, by name and with its types: `'size' => '300'` is refused, as a string. The QR `level` and the Data
-Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
+The symbologies are `qr`, `datamatrix`, `pdf417` and `aztec`, the renderers `svg` and `png`, in any case. The options
+are those of each constructor, by name and with its types: `'size' => '300'` is refused, as a string. The QR `level` and
+the Data Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
 
 ## Three layers
 
@@ -59,6 +61,7 @@ Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
  Qr\Encoder(level, …)           Qr\Code                       Svg(size, margin)
  DataMatrix\Encoder(shape, …)   DataMatrix\Code               Png(size, margin)
  Pdf417\Encoder(level, …)       Pdf417\Code
+ Aztec\Encoder(level, …)        Aztec\Code
  or …\Code::encode(…)           (immutable)
 ```
 
@@ -73,7 +76,7 @@ Matrix `shape` may be strings, `'Q'` and `'rectangle'`.
 ## Symbologies
 
 The options below are those of `Code::encode()` and of the `Encoder`. Data is any bytes, written as they are: UTF-8 is not
-checked. All three also take:
+checked. All four also take:
 
 | Option | |
 |---|---|
@@ -160,12 +163,41 @@ A symbol has at most 928 codewords, error correction included, so `columns` × `
 - **What was chosen** is in `level`, `columns`, `rowCount` and `rowHeight`. `rowCount` is the rows of the symbol; `rows`, as
   for any `Symbol`, is the grid of modules, where each of them is repeated `rowHeight` times.
 
+### Aztec Code
+
+```php
+use Madorin\Barcode\Aztec\Code;
+
+$code = Code::encode('https://example.com/invoice/1');                              // 23%, the smallest size
+$code = Code::encode('https://example.com/invoice/1', level: 33, compact: false, layers: 8);
+```
+
+| Option | |
+|---|---|
+| `level` | 5–95: the least error correction, in percent of the symbol; 23 by default, the usual recommendation |
+| `compact` | `true` for the compact format, `false` for the full one; `null`, the default, takes whichever is smaller |
+| `layers` | 1–32, 1–4 when compact, exactly that many; `null`, the default, takes what is needed |
+
+| Format | Layers | Modules a side | The largest holds, at level 23 | at level 5 |
+|---|---|---|---|---|
+| compact | 1–4 | 15, 19, 23, 27 | 108 digits, 88 capitals, 52 bytes | 126 digits, 102 capitals, 61 bytes |
+| full | 1–32 | 19–151 | 3832 digits, 3067 capitals, 1914 bytes | 4729 digits, 3784 capitals, 2360 bytes |
+
+- **Modes:** it switches between the five modes and bytes by itself, for the fewest bits. A few contents, long runs of zero
+  bits or of ones, take a little more, so at the limit not all data of the same length fits.
+- **Level:** all the room that data leaves goes to error correction, so the real level is usually above the one asked. ZXing
+  counts the percentage from the data and not from the symbol, so the same number there means less.
+- **The same size on a batch:** give both `compact` and `layers`, as 1 to 4 layers alone may be of either format. What was
+  chosen is in the properties of the same names.
+- **Quiet zone:** it needs none, so by default the image has no margin; where the page around is dark, take a `margin` of 1
+  or 2.
+
 ## Drawing options
 
 | | `Svg` | `Png` |
 |---|---|---|
 | `size` | the width in pixels, quiet zone included; `null` (default) leaves width and height out, so the image takes its container's | the same, 1–10 000; required. An image higher than wide may have at most 100 million pixels |
-| `margin` | the quiet zone in modules on each side, 0–100; `null` (default) is the one the symbology asks: 4 for QR, 1 for Data Matrix, 2 for PDF417 | the same |
+| `margin` | the quiet zone in modules on each side, 0–100; `null` (default) is the one the symbology asks: 4 for QR, 1 for Data Matrix, 2 for PDF417, 0 for Aztec | the same |
 | `compress` | | `false` writes stored deflate blocks even with zlib loaded |
 
 The height follows from the width. The colours are fixed, black modules on an opaque white background, drawn always:
@@ -183,22 +215,22 @@ The options are also public properties of the same names, so they travel as an a
 | Exception | When |
 |---|---|
 | `\LengthException` | the data does not fit the largest symbol the options allow |
-| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, no data for a Data Matrix or a PDF417, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
+| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, no data for a Data Matrix, a PDF417 or an Aztec Code, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
 
 Nothing else is thrown for data and configurations. Calling a constructor directly with an unknown option is an `\Error` and
 with a wrong type a `\TypeError`, as anywhere in PHP. The library writes nothing to disk, reads nothing and keeps no
-global state but tables computed once.
+global state but the tables it computes.
 
 ## Speed
 
 Measured on PHP 8.4 CLI in the test image, default settings, best of five runs:
 
-| | QR code | Data Matrix | PDF417 |
-|---|---|---|---|
-| a 64-character URL encoded | 0.7 ms | 0.11 ms | 0.04 ms |
-| the same, encoded and drawn as SVG | 0.8 ms | 0.16 ms | 0.15 ms |
-| 1000 characters of text encoded | | 1.8 ms | 0.8 ms |
-| random bytes, about the most it holds | 9.5 ms (2953, level L) | 3.1 ms (1555) | 0.9 ms (1033, level 5) |
+| | QR code | Data Matrix | PDF417 | Aztec Code |
+|---|---|---|---|---|
+| a 64-character URL encoded | 0.7 ms | 0.11 ms | 0.04 ms | 0.17 ms |
+| the same, encoded and drawn as SVG | 0.8 ms | 0.16 ms | 0.15 ms | 0.21 ms |
+| 1000 characters of text encoded | | 1.8 ms | 0.8 ms | 2.2 ms |
+| random bytes, about the most it holds | 9.5 ms (2953, level L) | 3.1 ms (1555) | 0.9 ms (1033, level 5) | 6.7 ms (1900) |
 
 A QR code of a URL is drawn as a PNG of 300 px in 0.25 ms, of 1000 px in 0.65 ms.
 
@@ -212,6 +244,7 @@ step of Reed-Solomon over bytes is one XOR, a PNG row is packed with one `strtr`
 - **QR code:** Kanji, mixed segments chosen automatically, Micro QR, Structured Append.
 - **Data Matrix:** the long rectangles (DMRE), Structured Append, Macro 05 and 06, reader programming.
 - **PDF417:** Compact PDF417, Macro PDF417 (data over several symbols), MicroPDF417.
+- **Aztec Code:** GS1, Aztec Runes, Structured Append, reader initialisation.
 
 ## Tests
 
@@ -232,6 +265,9 @@ docker compose run --rm test vendor/bin/phpunit --testsuite live        # read b
   by results: the same symbols as zint in all 30 sizes, and read back by ZXing-cpp, on clean images. No code comes from them.
 - **PDF417** is written from the standard, ISO/IEC 15438:2006, its tables included; ZXing and zint were used to check it,
   not as a source of code.
+- **Aztec Code** is not written from the full text of its standard, ISO/IEC 24778:2024, which was not consulted: only the
+  publisher's preview, without the rules, was read. They come from the behaviour of ZXing, zxing-cpp and zint and were checked
+  by results: the same symbols as zint in all 36 sizes, and read back by zxing-cpp, on clean images. No code comes from them.
 
 "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
 

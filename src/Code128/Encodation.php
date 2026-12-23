@@ -23,22 +23,25 @@ final class Encodation
 
     private const int SHIFT = 98;
 
+    private const int FNC1 = 102;
+
     private const int UNREACHABLE = PHP_INT_MAX >> 1;
 
     /**
      * @param string $data bytes under 128
+     * @param bool $gs1 put FNC1 first and in place of each "\x1D"
      * @return non-empty-list<int> the start and the characters, without the check character
      */
-    static public function values(string $data): array
+    static public function values(string $data, bool $gs1): array
     {
-        $steps = self::steps($data);
+        $steps = self::steps($data, $gs1);
         $set = self::C;
         foreach (self::SETS as $other) {
             if ($steps[0][$other][0] < $steps[0][$set][0]) {
                 $set = $other;
             }
         }
-        $values = [self::START[$set]];
+        $values = [self::START[$set], ...($gs1 ? [self::FNC1] : [])];
         for ($i = 0, $length = strlen($data); $i < $length; $i += $taken) {
             [, $next, $taken, $step] = $steps[$i][$set];
             if ($next !== $set) {
@@ -57,14 +60,14 @@ final class Encodation
      * @return array<int, array<int, array{int, int, int, list<int>}>> by the character and the set: the symbol characters
      *         to the end, the set to be in, the characters taken there and their values
      */
-    static private function steps(string $data): array
+    static private function steps(string $data, bool $gs1): array
     {
         $length = strlen($data);
         $steps = [$length => array_fill(0, count(self::SETS), [0, 0, 0, []])];
         for ($i = $length - 1; $i >= 0; $i--) {
             $here = [];
             foreach (self::SETS as $set) {
-                [$taken, $values] = self::step($data, $i, $set);
+                [$taken, $values] = self::step($data, $i, $set, $gs1);
                 $here[$set] = $values === []
                     ? [self::UNREACHABLE, $set, 0, []]
                     : [count($values) + $steps[$i + $taken][$set][0], $set, $taken, $values];
@@ -83,8 +86,11 @@ final class Encodation
     }
 
     /** @return array{int, list<int>} the characters taken at $i without leaving the set and their values; none if it cannot */
-    static private function step(string $data, int $i, int $set): array
+    static private function step(string $data, int $i, int $set, bool $gs1): array
     {
+        if ($gs1 && $data[$i] === "\x1D") {
+            return [1, [self::FNC1]];
+        }
         if ($set === self::C) {
             $pair = substr($data, $i, 2);
 

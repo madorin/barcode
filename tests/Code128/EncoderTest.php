@@ -13,9 +13,9 @@ final class EncoderTest extends TestCase
 
     public function testEveryOptionReachesTheCode(): void
     {
-        $options = ['barHeight' => 200, 'text' => false];
+        $options = ['gs1' => true, 'barHeight' => 200, 'text' => false];
 
-        $this->assertEquals(Code::encode('INV-0001', ...$options), new Encoder(...$options)->encode('INV-0001'));
+        $this->assertEquals(Code::encode('10AB', ...$options), new Encoder(...$options)->encode('10AB'));
         $this->assertEquals(Code::encode('INV-0001'), new Encoder()->encode('INV-0001'));
         $this->assertEquals(new Encoder(...$options), Barcode::symbology('code128', ...$options));
     }

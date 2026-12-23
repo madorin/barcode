@@ -14,8 +14,14 @@ final class Spec
     /** 12.5 mm in modules of 0.25 mm. */
     public const int BAR_HEIGHT = 50;
 
+    /** 31.75 mm in modules of 0.495 mm, rounded up. */
+    public const int GS1_BAR_HEIGHT = 65;
+
     /** A limit of ours, for print: the standard has none. */
     public const int MAX_LENGTH = 80;
+
+    /** The limit of GS1, the separators included. */
+    public const int GS1_MAX_LENGTH = 48;
 
     private const int MIN_BAR_HEIGHT = 10;
 

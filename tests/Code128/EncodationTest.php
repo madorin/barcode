@@ -24,7 +24,7 @@ final class EncodationTest extends TestCase
                 }
             }
             foreach ($texts = $longer as $text) {
-                $values = Encodation::values($text);
+                $values = Encodation::values($text, false);
                 $this->assertSame($text, self::read($values), bin2hex($text));
                 $this->assertCount(1 + self::shortest($text), $values, bin2hex($text));
             }
@@ -33,8 +33,14 @@ final class EncodationTest extends TestCase
 
     public function testFourDigitsBeginInSetC(): void
     {
-        $this->assertSame([105, 12, 34], Encodation::values('1234'));
-        $this->assertSame([105, 12, 34, 100, 33], Encodation::values('1234A'));
+        $this->assertSame([105, 12, 34], Encodation::values('1234', false));
+        $this->assertSame([105, 12, 34, 100, 33], Encodation::values('1234A', false));
+    }
+
+    public function testTheSeparatorOfGs1DoesNotLeaveSetC(): void
+    {
+        $this->assertSame([105, 102, 10, 12, 102, 21, 34], Encodation::values("1012\x1D2134", true));
+        $this->assertSame([103, 93], Encodation::values("\x1D", false));
     }
 
     /** What the values say, as a reader takes them: a start, latches, shifts, characters. */

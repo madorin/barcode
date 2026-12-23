@@ -7,7 +7,7 @@ a typical URL becomes an SVG in under a millisecond.
 |---|---|---|---|---|
 | [QR code](#qr-code) | `qr` | square | 7089 digits, 4296 capitals, 2953 bytes | 4 levels |
 | [EAN-13, UPC-A and EAN-8](#ean-13-upc-a-and-ean-8) | `ean` | bars, the digits under them | 13, 12 or 8 digits | none, only a check digit |
-| [Code 128](#code-128) | `code128` | bars, the text under them | 80 characters of ASCII | none, only a check character |
+| [Code 128](#code-128), GS1-128 included | `code128` | bars, the text under them | 80 characters of ASCII, 48 as a GS1-128 | none, only a check character |
 | [Data Matrix](#data-matrix), GS1 included | `datamatrix` | square or rectangle | 3116 digits, 2335 capitals, 1555 bytes | fixed by the size |
 | [PDF417](#pdf417) | `pdf417` | wide, stacked rows | 2710 digits, 1850 capitals, 1108 bytes | 9 levels |
 | [Aztec Code](#aztec-code) | `aztec` | square, no quiet zone | 4729 digits, 3784 capitals, 2360 bytes | any percentage, 5 to 95 |
@@ -162,12 +162,14 @@ use Madorin\Barcode\Code128\Code;
 
 $code = Code::encode('INV-0001');
 $code = Code::encode('INV-0001', barHeight: 40, text: false);
-$code->text;                                                       // 'INV-0001'
+$code = Code::encode("01095011015300031726063010AB-123\x1D21456", gs1: true);
+$code->text;                                                       // '(01)09501101530003(17)260630(10)AB-123(21)456'
 ```
 
 | Option | |
 |---|---|
-| `barHeight` | 10–200 modules, without the text; `null`, the default, is 50 |
+| `gs1` | `true` makes it a GS1-128; `false` by default |
+| `barHeight` | 10–200 modules, without the text; `null`, the default, is 50, or 65 with `gs1` |
 | `text` | `true` by default; `false` leaves the text out |
 
 - **Data:** ASCII, control characters included, at most 80 characters; that limit is ours, for print, as the standard has none.
@@ -189,6 +191,32 @@ scaling:
 On a screen take at least 2 pixels a module: at one, zbarimg does not read them all, and now and then reads one wrong. An SVG needs
 a `size` that is a multiple of the width with the quiet zone, or at least 2.5 pixels a module: at 2.26, where a bar of one module is
 drawn as 2 or as 3 pixels, ZXingReader misses some.
+
+**GS1-128** takes the same data as a GS1 DataMatrix: the element string as it is transmitted, without parentheses, and with
+`"\x1D"` after a field of variable length that is not the last. At most 48 characters, separators included. The fields are told
+apart by the first digits of each, to show them with parentheses, and data where that fails is refused, with `text: false` too:
+
+| Data | Message |
+|---|---|
+| `(01)09501101530003` | `no GS1 application identifier begins with '(0', at '(01)09501101530003'; give the data without parentheses` |
+| `01095011015300` | `the GS1 field 01 takes 14 digits, got '095011015300'` |
+| `10A B` | `GS1 data cannot have the byte 0x20` |
+| `"\x1D"` at the end, or two in a row | `an empty GS1 field: "\x1D" goes only between two fields` |
+| `10` | `the GS1 field '10' has no data or a wrong identifier` |
+
+- **A separator that is missing cannot be found:** `10AB-12321456` is a valid batch number, `AB-12321456`, though a batch `AB-123`
+  and a serial number `456` were meant. Only the text under the bars shows it, so look at it.
+- **Not checked:** check digits, dates, the length of the fields of variable length, which identifiers exist or go together.
+
+GS1 asks for a module of at least 0.495 mm, with less only where there is no room, bars 31.75 mm high, which 65 modules are, and a
+symbol of at most 165.10 mm, which is not checked: at 0.495 mm that is 333 modules with the quiet zone.
+
+| Printer | Pixels a module | Module | `size` of an SSCC, 156 modules |
+|---|---|---|---|
+| 203 dpi | 4 | 0.500 mm | 704 |
+| 300 dpi | 6 | 0.508 mm | 1056 |
+| 600 dpi | 12 | 0.508 mm | 2112 |
+| any, from SVG | | 0.495 mm | 87.12 mm wide |
 
 ### Data Matrix
 
@@ -302,8 +330,8 @@ The options are also public properties of the same names, so they travel as an a
 
 | Exception | When |
 |---|---|
-| `\LengthException` | the data does not fit the largest symbol the options allow, or is over the 80 characters of a Code 128 |
-| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, an EAN that is not 13 or 8 digits, or 12 for a UPC-A, or has a wrong check digit, a `margin` that would cut its digits, a byte above 127 for a Code 128, no data for it, a Data Matrix, a PDF417 or an Aztec Code, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
+| `\LengthException` | the data does not fit the largest symbol the options allow, or is over the 80 characters of a Code 128, 48 with `gs1` |
+| `\InvalidArgumentException` | an option out of range or that excludes another, a character outside the mode of a `Segment`, an EAN that is not 13 or 8 digits, or 12 for a UPC-A, or has a wrong check digit, a `margin` that would cut its digits, a byte above 127 for a Code 128, fields of a GS1-128 that cannot be told apart, no data for it, a Data Matrix, a PDF417 or an Aztec Code, a `Png` smaller than the symbol or over 100 million pixels; through `Barcode`, also a name or an option not known, a required option missing or one of the wrong type |
 
 Nothing else is thrown for data and configurations. Calling a constructor directly with an unknown option is an `\Error` and
 with a wrong type a `\TypeError`, as anywhere in PHP. The library writes nothing to disk, reads nothing and keeps no
@@ -326,7 +354,8 @@ An EAN-13 is encoded in 0.003 ms, encoded and drawn as SVG in 0.06 ms, and drawn
 2 ms, most of it for the digits.
 
 A Code 128 of 11 characters is encoded in 0.015 ms, encoded and drawn as SVG in 0.05 ms, and drawn as a PNG of 616 px, 4 pixels
-a module, in 0.7 ms; one of 80 characters takes 0.1, 0.3 and 2.1 ms.
+a module, in 0.7 ms; one of 80 characters takes 0.1, 0.3 and 2.1 ms, a GS1-128
+of four fields 0.05, 0.2 and 1.9 ms.
 
 The work is done on whole strings: a QR mask is one XOR of a row and its penalty regular expressions and `substr_count`, a
 step of Reed-Solomon over bytes is one XOR, a PNG row is packed with one `strtr`.
@@ -338,7 +367,8 @@ step of Reed-Solomon over bytes is one XOR, a PNG row is packed with one `strtr`
 - **QR code:** Kanji, mixed segments chosen automatically, Micro QR, Structured Append.
 - **EAN and UPC:** UPC-E, the add-ons of 2 and 5 digits, the `<` and `>` marks of the quiet
   zone; the GS1 prefix is not checked, nor that the number is assigned.
-- **Code 128:** characters above 127 (FNC4), joining symbols (FNC2), reader programming (FNC3), code sets chosen by hand.
+- **Code 128:** characters above 127 (FNC4), joining symbols (FNC2), reader programming (FNC3), code sets chosen by hand; the full
+  check of GS1 data, GS1 Composite.
 - **Data Matrix:** the long rectangles (DMRE), Structured Append, Macro 05 and 06, reader programming.
 - **PDF417:** Compact PDF417, Macro PDF417 (data over several symbols), MicroPDF417.
 - **Aztec Code:** GS1, Aztec Runes, Structured Append, reader initialisation.
@@ -361,8 +391,8 @@ docker compose run --rm test vendor/bin/phpunit --testsuite live        # read b
   patterns, the parities and the dimensions are those of the GS1 General Specifications, release 26.0, chapter 5.2. Checked by
   results: the same bars as zint, and read back by zxing-cpp and ZBar, on clean images; no printed symbol was tried. No code
   comes from them, and the shapes of the digits, as of all the text, are our own, not OCR-B, which GS1 recommends but does not require.
-- **Code 128** is not written from its standard, ISO/IEC 15417:2007, of which only the publisher's preview was read, without the
-  rules. The table of characters and most of the rules are those of the GS1 General Specifications, release 26.0, chapter 5.4; the
+- **Code 128 and GS1-128** are not written from the standard, ISO/IEC 15417:2007, of which only the publisher's preview was read, without the
+  rules. The table of characters, most of the rules and all those of GS1-128 are from the GS1 General Specifications, release 26.0, chapters 4.14, 5.4 and 7.8; the
   usual module and height of the bars are general knowledge. Checked by results: symbols as wide as those of zint, and read back
   by zxing-cpp and ZBar, on clean images; no printed symbol was tried. No code comes from them.
 - **Data Matrix** is not written from the full text of its standard, ISO/IEC 16022:2024, of which only the public sample

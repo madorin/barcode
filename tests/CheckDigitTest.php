@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Test\Ean;
+namespace Test;
 
-use Madorin\Barcode\Ean\Spec;
+use Madorin\Barcode\CheckDigit;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-final class SpecTest extends TestCase
+final class CheckDigitTest extends TestCase
 {
 
     /** @return iterable<string, array{string, string}> */
@@ -20,11 +20,13 @@ final class SpecTest extends TestCase
         yield 'UPC-A'              => ['03600029145', '2'];
         yield 'EAN-8'              => ['9638507', '4'];
         yield 'EAN-8, check 0'     => ['1234567', '0'];
+        yield 'GTIN-14'            => ['1540014128876', '3'];
+        yield 'SSCC'               => ['37610425002123456', '9'];
     }
 
     #[DataProvider('numbers')]
-    public function testTheCheckDigit(string $digits, string $expected): void
+    public function testTheDigitThatFollows(string $digits, string $expected): void
     {
-        $this->assertSame($expected, Spec::checkDigit($digits));
+        $this->assertSame($expected, CheckDigit::of($digits));
     }
 }

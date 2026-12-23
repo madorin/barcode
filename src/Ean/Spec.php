@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Madorin\Barcode\Ean;
 
+use Madorin\Barcode\CheckDigit;
+
 /** @internal The rules and the tables of the standard; it covers EAN-13, UPC-A and EAN-8. */
 final class Spec
 {
@@ -65,7 +67,7 @@ final class Spec
                 );
             }
 
-            return $data . self::checkDigit($data);
+            return $data . CheckDigit::of($data);
         }
         if (!isset(self::BAR_HEIGHTS[$count])) {
             throw new \InvalidArgumentException("an EAN has 13 or 8 digits and a UPC-A 12, got $count" . match ($count) {
@@ -74,7 +76,7 @@ final class Spec
                 default => '',
             });
         }
-        $expected = self::checkDigit(substr($data, 0, -1));
+        $expected = CheckDigit::of(substr($data, 0, -1));
         if ($data[-1] !== $expected) {
             throw new \InvalidArgumentException(
                 "wrong check digit in $data: $data[-1], expected $expected; another digit may be the wrong one"
@@ -83,17 +85,6 @@ final class Spec
         }
 
         return $data;
-    }
-
-    /** @param string $digits those before it */
-    static public function checkDigit(string $digits): string
-    {
-        $sum = 0;
-        foreach (str_split(strrev($digits)) as $i => $digit) {
-            $sum += (int) $digit * ($i % 2 === 0 ? 3 : 1);
-        }
-
-        return (string) ((10 - $sum % 10) % 10);
     }
 
     /**

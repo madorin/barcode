@@ -17,7 +17,8 @@
 
 ## Project
 
-- Everything is in English: code, comments, commit messages, README.
+- Everything is in English: code, comments, commit messages, README, docs.
+- The README is the overview; what concerns one symbology (options, print sizes, limits, sources) goes in its page in `docs/`.
 - No dependency and no required extension; `ext-zlib` is only suggested.
 - One namespace a symbology (`Qr\`, `Ean\`, `Code128\`, `DataMatrix\`, `Code39\`, `Itf\`, `Pdf417\`, `Aztec\`), UPC-A in `Ean\`; `Render\` draws any `Symbol`. The public API is `Barcode`, `Symbol`, `Label`, `Symbology`, `Qr\Level`, `Qr\Mode`, `Qr\Segment`, `Qr\Code`, `Qr\Encoder`, `Ean\Code`, `Ean\Encoder`,
   `Code128\Code`, `Code128\Encoder`, `DataMatrix\Code`, `DataMatrix\Encoder`, `DataMatrix\Shape`, `Code39\Code`, `Code39\Encoder`, `Itf\Code`, `Itf\Encoder`, `Pdf417\Code`, `Pdf417\Encoder`, `Aztec\Code`, `Aztec\Encoder` and `Render\*` but `Render\Glyphs`; everything else is `@internal`.
